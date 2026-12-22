@@ -193,6 +193,7 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
   <input id="name" placeholder="Nama (diisi saat daftar)" maxlength="30">
   <input id="email" type="email" placeholder="Email">
   <input id="pass" type="password" placeholder="Kata sandi (min. 6 karakter)">
+  <div class="cf-turnstile" data-sitekey="0x4AAAAAAG7zkrbvX8KFsUrM" data-language="id" style="align-self:center;min-height:65px;margin:8px 0"></div>
   <button id="login">Masuk</button>
   <button id="register" class="alt">Daftar akun baru</button>
   <p id="error" role="alert"></p>
@@ -1428,6 +1429,16 @@ document.addEventListener("visibilitychange", () => {
   if (!auth.currentUser) return;
   if (document.hidden) deleteDoc(mine()).catch(() => {}); else beat();
 });
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script>
+document.getElementById("auth").addEventListener("click", e => {
+  if (!e.target.closest("#login, #register")) return;
+  if (window.turnstile?.getResponse()) return;
+  e.stopImmediatePropagation();
+  e.preventDefault();
+  document.getElementById("error").textContent = "Selesaikan verifikasi dulu. Kalau kotaknya tidak muncul, muat ulang halaman.";
+}, true);
 </script>
 </body>
 </html>
