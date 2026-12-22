@@ -24,6 +24,11 @@ header button{border:0;background:none;color:var(--ink);padding:8px}
 .msg small{display:block;font-size:12px;color:var(--mute)}
 .msg img{display:block;max-width:100%;max-height:320px;border-radius:6px;margin-top:4px}
 .msg audio{display:block;width:240px;max-width:100%;margin-top:4px}
+.msg .quote{display:block;background:#0001;border-left:3px solid var(--acc);padding:4px 8px;margin-bottom:4px;border-radius:4px;font-size:13px;opacity:.85;overflow-wrap:anywhere}
+.msg .quote b{color:var(--acc)}
+#replybar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--panel);border-top:1px solid #8885;font-size:13px}
+#replybar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#replybar button{border:0;background:none;padding:4px}
 #send{display:flex;gap:6px;padding:8px;background:var(--panel)}
 #send button{padding:8px 9px;font-size:13px}
 #text{flex:1;min-width:0;border-radius:20px}
@@ -57,6 +62,7 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
 #send{border-top:4px solid #141414}
 #text{border-radius:6px}
 #recbar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px;background:#fff;border-top:4px solid #141414}
+#replybar{background:#fff;border-top:4px solid #141414;padding:8px 10px}
 #time{color:var(--acc);font-size:20px}
 .vn{display:flex;align-items:center;gap:10px;margin-top:6px;min-width:210px}
 .vn button{width:58px;padding:6px 0;background:var(--bg)}
@@ -204,6 +210,7 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
   <div id="list" aria-live="polite"></div>
   <div id="recbar" hidden><button id="cancel" type="button">Batal</button><span id="time">0:00</span><button id="done" type="button">Kirim VN</button></div>
   <p id="closed">Grup sedang ditutup oleh admin.</p>
+  <div id="replybar" hidden><span id="replytext"></span><button type="button" id="replycancel">✖</button></div>
   <form id="send">
     <button type="button" id="pick" aria-label="Kirim gambar">Foto</button>
     <button type="button" id="song" hidden>Audio</button>
@@ -255,7 +262,6 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
   <button class="box" id="ipbtn">IP (ketuk)<strong id="ip">••••••</strong></button>
   <h3>Menu</h3>
   <button id="gogroup" class="box wide"><strong>GRUP CHAT</strong></button>
-  <button id="goglobal" class="box">Global chat</button>
   <button id="gofriends" class="box">TEMAN</button>
   <h3>Cari lagu</h3>
   <input id="songq" class="wide" type="search" placeholder="Judul lagu atau penyanyi">
@@ -316,7 +322,13 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
-let stop = null, newName = "", room = "messages";
+let stop = null, newName = "", room = "messages", replying = null;
+function showReplyBar() {
+  if (!replying) return $("replybar").hidden = true;
+  $("replytext").textContent = "Membalas " + replying.name + ": " + replying.text;
+  $("replybar").hidden = false;
+}
+$("replycancel").onclick = () => { replying = null; showReplyBar(); };
 const cache = new Map();
 const clock = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
 
@@ -349,6 +361,7 @@ onAuthStateChanged(auth, user => {
   $("list").replaceChildren(); cache.clear();
   finish(false);
   room = "messages"; $("text").value = ""; $("room").textContent = "Grup chat"; $("chat").classList.remove("global");
+  replying = null; showReplyBar();
   if (user) listen(user);
 });
 
@@ -365,12 +378,17 @@ function listen(user) {
       who.textContent = m.name + ", " + m.createdAt.toDate().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
       el.dataset.uid = m.uid;
       el.dataset.i = (m.name[0] || "?").toUpperCase();
-      el.append(who, m.text);
+      if (m.replyTo) {
+        const q = document.createElement("div"), qn = document.createElement("b"), qt = document.createElement("span");
+        q.className = "quote"; qn.textContent = m.replyTo.name; qt.textContent = " " + m.replyTo.text;
+        q.append(qn, qt); el.append(who, q, m.text);
+      } else el.append(who, m.text);
       if (m.img?.startsWith("data:image/")) { const i = new Image(); i.src = m.img; i.alt = "Gambar"; i.onload = () => $("list").scrollTop = $("list").scrollHeight; el.append(i); }
       if (m.audio?.startsWith("data:audio/")) el.append(player(m.audio, m.dur));
       const r = document.createElement("div");
       r.className = "react"; el.append(r);
-      hold(el, d.id);
+      const preview = m.text ? (m.text.length > 60 ? m.text.slice(0, 60) + "…" : m.text) : m.img ? "📷 Gambar" : m.audio ? "🎤 Pesan suara" : "";
+      hold(el, d.id, m.name, preview);
       cache.set(d.id, el);
       fresh = true;
       return reactions(el, m.reactions);
@@ -386,7 +404,7 @@ function openRoom(name, label) {
   finish(false);
   $("emoji").hidden = true;
   $("chat").classList.toggle("global", name !== "messages");
-  $("room").textContent = label || (name === "global" ? "Global chat" : "Grup chat");
+  $("room").textContent = label || "Grup chat";
   if (name !== room) {
     room = name;
     $("text").value = "";
@@ -400,7 +418,6 @@ window.openDM = (uid, name) => {
   const id = [auth.currentUser.uid, uid].sort().join("_");
   openRoom("dms/" + id + "/messages", "Pribadi: " + name);
 };
-$("goglobal").onclick = () => openRoom("global");
 $("gogroup").addEventListener("click", () => openRoom("messages"));
 $("gogame").onclick = () => $("game").hidden = false;
 $("gameback").onclick = () => $("game").hidden = true;
@@ -411,17 +428,18 @@ function reactions(el, map = {}) {
   el.mine = map[auth.currentUser?.uid];
   return el;
 }
-function hold(el, id) {
+function hold(el, id, name, text) {
   let timer;
   const cancel = () => clearTimeout(timer);
   const open = () => {
     cancel();
-    $("emoji").replaceChildren(...["👍", "❤️", "😂", "😮", "😢", "🙏", "✖"].map(e => {
+    $("emoji").replaceChildren(...["👍", "❤️", "😂", "😮", "😢", "🙏", "↩", "✖"].map(e => {
       const b = document.createElement("button");
       b.textContent = e;
       b.onclick = () => {
         $("emoji").hidden = true;
         if (e === "✖") return;
+        if (e === "↩") { replying = { id, name, text }; showReplyBar(); $("text").focus(); return; }
         updateDoc(doc(db, room, id), { ["reactions." + auth.currentUser.uid]: el.mine === e ? deleteField() : e })
           .catch(() => alert("Gagal. Publikasikan Rules Firebase yang baru."));
       };
@@ -440,12 +458,16 @@ $("send").onsubmit = async e => {
   if (!text) return;
   $("text").value = "";
   const user = auth.currentUser;
+  const reply = replying;
+  replying = null; showReplyBar();
   try {
     await addDoc(collection(db, room), {
-      text, uid: user.uid, name: user.displayName || newName || "Tanpa nama", createdAt: serverTimestamp()
+      text, uid: user.uid, name: user.displayName || newName || "Tanpa nama", createdAt: serverTimestamp(),
+      ...(reply ? { replyTo: reply } : {})
     });
   } catch {
     $("text").value = text;
+    replying = reply; showReplyBar();
     alert("Pesan gagal terkirim. Coba lagi.");
   }
 };
@@ -454,11 +476,14 @@ $("send").onsubmit = async e => {
 async function sendMedia(extra) {
   if (Object.values(extra)[0].length > 900000) return alert("File terlalu besar.");
   const user = auth.currentUser;
+  const reply = replying;
+  replying = null; showReplyBar();
   try {
     await addDoc(collection(db, room), {
-      text: "", ...extra, uid: user.uid, name: user.displayName || newName || "Tanpa nama", createdAt: serverTimestamp()
+      text: "", ...extra, uid: user.uid, name: user.displayName || newName || "Tanpa nama", createdAt: serverTimestamp(),
+      ...(reply ? { replyTo: reply } : {})
     });
-  } catch { alert("Gagal mengirim. Coba lagi."); }
+  } catch { replying = reply; showReplyBar(); alert("Gagal mengirim. Coba lagi."); }
 }
 $("pick").onclick = () => $("file").click();
 $("file").onchange = async () => {
@@ -558,15 +583,31 @@ $("allow").onclick = async () => {
 // Video call 1 lawan 1, sinyal lewat Firestore
 import { getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const auth = getAuth(getApp());
-const room = doc(getFirestore(getApp()), "calls", "room");
+const db = getFirestore(getApp());
+const room = doc(db, "calls", "room");
 const $ = id => document.getElementById(id);
-let pc = null, stream = null, data = null, stop = null, role = null;
+let pc = null, stream = null, data = null, stop = null, role = null, connectedAt = null, ringTimer = null;
 
+function fmtDur(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+async function logCall() {
+  const user = auth.currentUser;
+  if (!user) return;
+  const text = connectedAt ? "📞 Panggilan video • " + fmtDur(Date.now() - connectedAt) : "📞 Panggilan video tidak terjawab";
+  try {
+    await addDoc(collection(db, "messages"), { text, uid: user.uid, name: user.displayName || "Seseorang", createdAt: serverTimestamp() });
+  } catch {}
+}
 function close() {
+  if (role === "caller") logCall();
+  clearTimeout(ringTimer); ringTimer = null;
   pc?.close(); stream?.getTracks().forEach(t => t.stop());
   pc = stream = role = null;
+  connectedAt = null;
   $("call").hidden = true;
   $("local").srcObject = $("remote").srcObject = null;
 }
@@ -576,7 +617,10 @@ async function prepare(text) {
   $("local").srcObject = stream;
   pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
   stream.getTracks().forEach(t => pc.addTrack(t, stream));
-  pc.ontrack = e => { $("remote").srcObject = e.streams[0]; $("status").textContent = "Tersambung"; };
+  pc.ontrack = e => {
+    $("remote").srcObject = e.streams[0]; $("status").textContent = "Tersambung";
+    if (!connectedAt) { connectedAt = Date.now(); clearTimeout(ringTimer); ringTimer = null; }
+  };
   pc.onconnectionstatechange = () => { if (pc?.connectionState === "failed") $("status").textContent = "Gagal tersambung. Coba Wi-Fi yang sama."; };
 }
 // tunggu alamat jaringan terkumpul (maks. 3 detik)
@@ -594,6 +638,9 @@ $("vc").onclick = async () => {
     await pc.setLocalDescription(await pc.createOffer());
     await gather();
     await setDoc(room, { from: auth.currentUser.uid, name: auth.currentUser.displayName || "Seseorang", offer: pc.localDescription.sdp, at: Date.now() });
+    ringTimer = setTimeout(() => {
+      if (role === "caller" && !connectedAt) { close(); deleteDoc(room).catch(() => {}); }
+    }, 45000);
   } catch { fail(); }
 };
 $("answer").onclick = async () => {
@@ -1071,7 +1118,7 @@ async function send(path, id, btn) {
   } catch (e) { alert("Gagal mengirim: " + e.code); }
 }
 function invites(id) {
-  const friends = el("div"), g = el("button", "Global chat", () => send("global", id, g));
+  const friends = el("div"), g = el("button", "Grup chat", () => send("messages", id, g));
   const dm = el("button", "Private message", async () => {
     const s = await getDocs(collection(db, "users"));
     friends.replaceChildren(...s.docs.filter(d => d.id !== me().uid).map(d => {
