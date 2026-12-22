@@ -40,14 +40,8 @@ header button{border:0;background:none;color:var(--ink);padding:8px}
 #call{display:flex;flex-direction:column;justify-content:center;gap:12px}
 #call video{width:100%;max-height:38vh;background:#000;border-radius:8px}
 #error{min-height:1.4em}
-#game>.diebox{max-width:none;margin:0;position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#0007}
-.diebox b{background:#fff;color:#141414;border:3px solid #141414;border-radius:30px;padding:8px 20px;font-size:20px}
-.die{width:110px;height:110px;padding:14px;box-sizing:border-box;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;background:#fff;border:4px solid #141414;border-radius:22px;box-shadow:6px 6px 0 #141414}
-.die i.p{width:20px;height:20px;border-radius:50%;background:#141414}
-.die.spin{animation:diespin .45s linear infinite}
-@keyframes diespin{25%{transform:translate(-30px,-14px) rotate(-25deg)}50%{transform:translate(0,12px) rotate(10deg)}75%{transform:translate(30px,-14px) rotate(25deg)}}
-.diebox b.num{font-size:56px;padding:4px 30px}
-@media (prefers-reduced-motion:reduce){.die.spin{animation:none}}
+#game b.dnum{display:block;text-align:center;font-size:48px;line-height:1.1;background:#fff;color:#141414;border:4px solid #141414;border-radius:18px;padding:8px}
+#game b.dnum small{display:block;font-size:14px}
 #game #uboard[data-m="1"]>div{background:#d9f1ff}#game #uboard[data-m="1"]>div.g{background:#93d0f5}
 #game #uboard[data-m="2"]>div{background:#ffe3d5}#game #uboard[data-m="2"]>div.g{background:#ffaa8a}
 </style>
@@ -1473,22 +1467,14 @@ document.getElementById("spinopen").onclick = spinWheel;
 
 const uw = [["Merah", "#e53935"], ["Hijau", "#2ebd4e"], ["Kuning", "#ffcc00"], ["Biru", "#1e88e5"]];
 const ujump = { 4: 25, 9: 31, 21: 42, 28: 76, 51: 67, 71: 91, 80: 99, 17: 7, 54: 34, 62: 19, 64: 60, 87: 36, 93: 73, 98: 79 };
-let un = 2, ucol = [0, 1, 2, 3], umap = 0;
+let un = 2, ucol = [0, 1, 2, 3], umap = 0, ubot = 1;
 const umaps = [["Klasik", ujump],
   ["Laut", { 3: 22, 8: 30, 20: 41, 36: 57, 50: 72, 63: 82, 75: 96, 25: 5, 47: 19, 56: 37, 68: 49, 84: 58, 94: 73, 99: 61 }],
   ["Lava", { 6: 27, 14: 46, 33: 52, 44: 77, 66: 86, 24: 3, 39: 18, 53: 12, 69: 31, 78: 43, 89: 48, 92: 70, 97: 55, 99: 41 }]];
-async function rollDie(d) {
-  const box = el("div", "", null, "diebox"), die = el("div", "", null, "die"), label = el("b", "Mengocok...");
-  const face = n => die.replaceChildren(...Array.from({ length: 9 }, (_, i) => el("i", "", null, [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]][n - 1].includes(i) ? "p" : "")));
-  const wait = ms => new Promise(r => setTimeout(r, ms));
-  box.append(label, die);
-  document.getElementById("game").append(box);
-  die.classList.add("spin");
-  for (let i = 0; i < 9; i++) { face(1 + Math.floor(Math.random() * 6)); await wait(100); }
-  die.classList.remove("spin");
-  face(d); label.textContent = d; label.className = "num";
-  await wait(800);
-  box.remove();
+async function showDie(num, name, d) {
+  num.textContent = "🎲 " + d;
+  num.append(el("small", name));
+  await new Promise(r => setTimeout(r, 900));
 }
 const uxy = n => { const y = Math.floor((n - 1) / 10), x = (n - 1) % 10; return [(y % 2 ? 9 - x : x) * 10 + 5, (9 - y) * 10 + 5]; };
 function ularMenu(title = "Ular Tangga", play = ularPlay) {
@@ -1499,7 +1485,7 @@ function ularMenu(title = "Ular Tangga", play = ularPlay) {
     ucol[ucol.indexOf(c)] = ucol[p]; ucol[p] = c; ularMenu(title, play);
   }))));
   if (play === ularPlay) out.push(el("b", "PILIH MAP"), row(...umaps.map(([name], m) => pick(name, umap === m, () => { umap = m; ularMenu(title, play); }))));
-  if (un === 1) out.push(el("p", "1 Player: kamu lawan bot."));
+  if (un === 1) out.push(el("b", "LAWAN BOT"), row(...(play === ularPlay ? [1, 2, 3, 4] : [1, 2, 3]).map(n => pick(n + " Bot", (play === ularPlay ? ubot : Math.min(ubot, 3)) === n, () => { ubot = n; ularMenu(title, play); }))));
   out.push(el("button", "Mulai", () => play()), el("button", "Main online (undang teman)", () => online(play === ludoPlay ? "ludo" : "ular")));
   show(...out);
 }
@@ -1535,11 +1521,11 @@ async function online(kind, id) {
 }
 function ularPlay(net) {
   leave();
-  const players = net ? net.seats.map(x => ({ c: uw[x.c], name: x.name, uid: x.uid, at: 1 })) : ucol.slice(0, un === 1 ? 2 : un).map((c, i) => ({ c: uw[c], name: un === 1 && i ? "Bot" : "Player " + (i + 1), bot: un === 1 && i === 1, at: 1 }));
+  const players = net ? net.seats.map(x => ({ c: uw[x.c], name: x.name, uid: x.uid, at: 1 })) : [...ucol, 4].slice(0, un === 1 ? 1 + ubot : un).map((c, i) => ({ c: uw[c] || ["Ungu", "#8e24aa"], name: un === 1 && i ? "Bot " + i : "Player " + (i + 1), bot: un === 1 && i > 0, at: 1 }));
   const mine = () => !net || players[turn].uid === net.uid;
   let turn = 0, alive = true;
   stop = () => { alive = false; net?.off(); };
-  const board = el("div"), status = el("h3"), dice = el("button", "🎲 Kocok dadu", () => roll());
+  const board = el("div"), num = el("b", "🎲 -", null, "dnum"), status = el("h3"), dice = el("button", "🎲 Kocok dadu", () => roll());
   board.id = "uboard";
   board.dataset.m = net ? net.map : umap;
   const jump = umaps[board.dataset.m][1];
@@ -1553,7 +1539,7 @@ function ularPlay(net) {
       : `<path d="M${x} ${y}Q${(x + u) / 2 + 12} ${(y + v) / 2} ${u} ${v}" stroke="#2e7d32" stroke-width="2.2"/><circle cx="${x}" cy="${y}" r="2.5" fill="#2e7d32"/>`;
   });
   board.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 100 100" fill="none" opacity=".8">${lines.join("")}</svg>`);
-  const move = (p, i) => { const [x, y] = uxy(p.at); p.dot.style.left = x - 5 + (i % 2) * 4 + "%"; p.dot.style.top = y - 5 + (i > 1 ? 4 : 0) + "%"; };
+  const move = (p, i) => { const [x, y] = uxy(p.at); p.dot.style.left = x - 5 + (i > 3 ? 2 : (i % 2) * 4) + "%"; p.dot.style.top = y - 5 + (i > 3 ? 2 : i > 1 ? 4 : 0) + "%"; };
   players.forEach((p, i) => { p.dot = el("i"); p.dot.style.background = p.c[1]; board.append(p.dot); move(p, i); });
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const next = text => {
@@ -1568,7 +1554,7 @@ function ularPlay(net) {
     if (net && !d) return net.send(1 + Math.floor(Math.random() * 6));
     const p = players[turn];
     d ||= 1 + Math.floor(Math.random() * 6);
-    await rollDie(d);
+    await showDie(num, p.name, d);
     if (!alive) return;
     status.textContent = p.name + " dapat " + d;
     if (p.at + d <= 100) for (let s = 0; s < d && alive; s++) { p.at++; move(p, turn); await wait(180); }
@@ -1578,7 +1564,7 @@ function ularPlay(net) {
     if (d !== 6) turn = (turn + 1) % players.length;
     next("Dadu " + d);
   }
-  show(el("button", "Keluar", close), status, board, dice, ...(net ? [] : [el("button", "Main lagi", () => ularPlay())]));
+  show(el("button", "Keluar", close), status, board, num, dice, ...(net ? [] : [el("button", "Main lagi", () => ularPlay())]));
   if (net) net.on = roll;
   next();
 }
@@ -1588,12 +1574,12 @@ const lfinal = [k => [k, 7], k => [7, k], k => [14 - k, 7], k => [7, 14 - k]];
 const lbase = [[1, 1], [10, 1], [10, 10], [1, 10]];
 function ludoPlay(net) {
   leave();
-  const players = (net ? net.seats.map(x => ({ c: x.c, name: x.name, uid: x.uid, t: [-1, -1, -1, -1] })) : ucol.slice(0, un === 1 ? 2 : un).map((c, i) => ({ c, name: un === 1 && i ? "Bot" : "Player " + (i + 1), bot: un === 1 && i === 1, t: [-1, -1, -1, -1] }))).sort((a, b) => a.c - b.c);
+  const players = (net ? net.seats.map(x => ({ c: x.c, name: x.name, uid: x.uid, t: [-1, -1, -1, -1] })) : ucol.slice(0, un === 1 ? 1 + Math.min(ubot, 3) : un).map((c, i) => ({ c, name: un === 1 && i ? "Bot " + i : "Player " + (i + 1), bot: un === 1 && i > 0, t: [-1, -1, -1, -1] }))).sort((a, b) => a.c - b.c);
   let turn = Math.max(0, players.findIndex(p => p.c === (net ? net.seats[0].c : ucol[0]))), die = 0, alive = true;
   const mine = () => !net || players[turn].uid === net.uid;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   stop = () => { alive = false; net?.off(); };
-  const board = el("div"), status = el("h3"), dice = el("button", "🎲 Kocok dadu", () => roll());
+  const board = el("div"), num = el("b", "🎲 -", null, "dnum"), status = el("h3"), dice = el("button", "🎲 Kocok dadu", () => roll());
   board.id = "lboard";
   const at = (e, x, y, w = 1) => { e.style.gridArea = `${y + 1}/${x + 1}/span ${w}/span ${w}`; board.append(e); return e; };
   const cell = (x, y, color, text = "") => { const d = at(el("div", text), x, y); if (color) d.style.background = color; };
@@ -1630,7 +1616,7 @@ function ludoPlay(net) {
     if (net && !d) return net.send(1 + Math.floor(Math.random() * 6));
     const p = players[turn];
     die = d || 1 + Math.floor(Math.random() * 6);
-    await rollDie(die);
+    await showDie(num, p.name, die);
     if (!alive) return;
     status.textContent = p.name + " dapat " + die;
     const open = [0, 1, 2, 3].filter(k => can(p, p.t[k]));
@@ -1648,7 +1634,7 @@ function ludoPlay(net) {
     if (p.t.every(s => s === 56)) { die = 0; draw(); status.textContent = "🏆 " + p.name + " (" + uw[p.c][0] + ") menang!"; return; }
     pass("Dadu " + die);
   }
-  show(el("button", "Keluar", close), status, board, dice, ...(net ? [] : [el("button", "Main lagi", () => ludoPlay())]));
+  show(el("button", "Keluar", close), status, board, num, dice, ...(net ? [] : [el("button", "Main lagi", () => ludoPlay())]));
   if (net) net.on = v => v >= 10 ? move(v - 10) : roll(v);
   next();
 }
