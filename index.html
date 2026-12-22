@@ -465,10 +465,10 @@ $("send").onsubmit = async e => {
       text, uid: user.uid, name: user.displayName || newName || "Tanpa nama", createdAt: serverTimestamp(),
       ...(reply ? { replyTo: reply } : {})
     });
-  } catch {
+  } catch (err) {
     $("text").value = text;
     replying = reply; showReplyBar();
-    alert("Pesan gagal terkirim. Coba lagi.");
+    alert("Pesan gagal terkirim (" + (err.code || err.message) + "). Coba lagi.");
   }
 };
 
