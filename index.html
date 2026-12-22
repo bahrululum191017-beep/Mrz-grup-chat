@@ -1487,5 +1487,85 @@ document.getElementById("auth").addEventListener("click", e => {
   document.getElementById("error").textContent = "Selesaikan verifikasi dulu. Kalau kotaknya tidak muncul, muat ulang halaman.";
 }, true);
 </script>
+<style>
+#auth{justify-content:safe center;overflow-y:auto}
+#plug{position:relative;height:96px;flex:none;width:100%;max-width:340px;margin:0 auto;overflow:hidden}
+#plug i{position:absolute;display:block;border:3px solid #141414}
+#plug .kabel{left:-240px;top:54px;width:240px;height:10px;background:#141414}
+#plug .steker{left:0;top:36px;width:54px;height:46px;background:#e8303a;border-radius:14px 8px 8px 14px}
+#plug .steker:before,#plug .steker:after{content:"";position:absolute;left:100%;width:20px;height:7px;background:#aaa;border:2px solid #141414;top:7px}
+#plug .steker:after{top:24px}
+#plug .gerak{position:absolute;inset:0;transform:translateX(calc(var(--p,0) * 1px));transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+#plug .soket{right:24px;top:28px;width:46px;height:62px;background:#fff;border-radius:10px;z-index:1}
+#plug .lampu{right:33px;top:0;width:28px;height:28px;border-radius:50%;background:#ccc}
+#plug.on .gerak{transform:translateX(calc(var(--max) * 1px))}
+#plug.on .lampu{background:#fff35c;box-shadow:0 0 0 6px #fff9,0 0 28px 14px #ff9f1c}
+#plug b{position:absolute;left:0;top:0;font-size:14px}
+#plug.lewat{position:fixed;z-index:19;left:0;right:0;top:35%;margin:auto}
+@media(prefers-reduced-motion:reduce){#plug .gerak{transition:none}}
+</style>
+<script>
+(() => {
+  const auth = document.getElementById("auth"), error = document.getElementById("error");
+  const box = document.createElement("div");
+  box.id = "plug"; box.setAttribute("aria-hidden", "true");
+  box.innerHTML = '<b>Colok dulu, baru masuk!</b><div class="gerak"><i class="kabel"></i><i class="steker"></i></div><i class="soket"></i><i class="lampu"></i>';
+  auth.prepend(box);
+  const move = () => {
+    const max = box.clientWidth - 24 - 46 - 54;
+    const filled = ["email", "pass"].reduce((n, id) => n + Math.min(document.getElementById(id).value.length / (id === "email" ? 12 : 6), 1), 0);
+    box.style.setProperty("--max", max);
+    box.style.setProperty("--p", filled / 2 * (max - 34));
+  };
+  auth.addEventListener("input", () => { box.classList.remove("on"); move(); });
+  auth.addEventListener("click", e => {
+    if (!e.target.closest("#login, #register")) return;
+    move(); box.classList.add("on");
+  });
+  new MutationObserver(() => { if (error.textContent) box.classList.remove("on"); }).observe(error, { childList: true });
+  new MutationObserver(() => {
+    if (!auth.hidden) { auth.prepend(box); box.classList.remove("on", "lewat"); move(); return; }
+    if (!box.classList.contains("on")) return;
+    box.classList.add("lewat"); document.body.append(box);
+    setTimeout(() => { if (auth.hidden) box.remove(); }, 1200);
+  }).observe(auth, { attributes: true, attributeFilter: ["hidden"] });
+})();
+</script>
+<style id="navbawah">
+#bnav{position:fixed;left:12px;right:12px;bottom:12px;z-index:6;max-width:616px;margin:auto;display:flex;gap:6px;padding:8px;background:#fff;border:3px solid #141414;border-radius:22px;box-shadow:4px 4px 0 #141414}
+#bnav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;font-size:13px;background:none;color:#141414;border:0;border-radius:14px;box-shadow:none;transition:transform .15s}
+#bnav button::before{font-family:"Font Awesome 6 Free";font-weight:900;font-size:20px;display:grid;place-items:center;width:44px;height:38px;border:3px solid #141414;border-radius:12px;box-shadow:3px 3px 0 #141414;color:#141414}
+#gohome::before{content:"\f015";background:#ffd93b}
+#gogame::before{content:"\f11b";background:#ff8fb1}
+#gochat::before{content:"\f075";background:#8ee3ff}
+#goakun::before{content:"\f007";background:#7ef29a}
+#bnav button.aktif{background:#141414;color:#fff}
+#bnav button:active{transform:scale(.88)}
+#bnav button:active::before{animation:goyang .3s}
+@keyframes goyang{30%{transform:rotate(-14deg) scale(1.2)}70%{transform:rotate(12deg)}}
+#home,:root[data-theme] #home,#account,#game,#friends{padding-bottom:120px!important}
+#gameback{display:none!important}
+</style>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const nav = document.querySelector("#home nav");
+  nav.id = "bnav"; document.body.append(nav);
+  nav.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    $("game").hidden = $("account").hidden = $("friends").hidden = true;
+    if (b.id !== "gochat") $("home").hidden = false;
+  }, true);
+  const update = () => {
+    nav.hidden = ["home", "account", "game", "friends"].every(id => $(id).hidden);
+    const now = !$("game").hidden ? "gogame" : !$("account").hidden ? "goakun" : "gohome";
+    nav.querySelectorAll("button").forEach(b => b.classList.toggle("aktif", b.id === now));
+  };
+  const watch = new MutationObserver(update);
+  ["home", "account", "game", "friends"].forEach(id => watch.observe($(id), { attributes: true, attributeFilter: ["hidden"] }));
+  update();
+})();
+</script>
 </body>
 </html>
