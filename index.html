@@ -284,7 +284,26 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
 <div id="game" hidden><div>
   <button id="gameback">Kembali</button>
   <a href="https://whatsapp.com/channel/0029VbDb1mUA2pLJylKa800v" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;background:#c6f24e;color:#141414;border:3px solid #141414;border-radius:14px;box-shadow:4px 4px 0 #141414;padding:14px;font:400 24px Bangers,Impact,sans-serif;letter-spacing:1px">⬇️ Download All Apk Mod</a>
+  <b style="text-align:center;color:#141414;background:#fff;border:3px solid #141414;border-radius:30px;padding:8px">🎮 Total: 7 Game</b>
+<div id="lcard"><span>BOT &amp; 1 HP BERSAMA</span><h2>LUDO</h2><p>Main bareng teman di satu HP atau lawan bot. Pilih warna pion.</p><button id="ludoopen">MAIN ➜</button><em aria-hidden="true">🎯🎲</em></div>
+<div id="ucard"><span>BOT &amp; 1 HP BERSAMA</span><h2>ULAR<br>TANGGA</h2><p>Main bareng teman di satu HP atau lawan bot. Pilih warna pion.</p><button id="ularopen">MAIN ➜</button><em aria-hidden="true">🐍🎲</em></div>
   <div id="ccard"><i></i><span>ONLINE &amp; BOT</span><h2>CATUR</h2><p>Duel lawan teman atau bot. Atur waktu &amp; warna bidak.</p><button id="caturcard">MAIN ➜</button><em>♛<b>♞</b></em></div>
+<style>
+#ucard,#lcard{position:relative;background:linear-gradient(135deg,#24135f,#6a3be0);color:#fff;border:4px solid #141414;border-radius:24px;box-shadow:6px 6px 0 #141414;padding:20px}
+#ucard h2,#lcard h2{font:44px/1 Bangers,Impact,sans-serif;letter-spacing:2px;text-shadow:3px 3px 0 #141414;margin:8px 0}
+#ucard p,#lcard p{max-width:64%;margin-bottom:14px}#ucard span,#lcard span{font-size:12px;border:2px solid #fff8;border-radius:20px;padding:3px 10px}
+#ucard em,#lcard em{position:absolute;right:14px;bottom:20px;font-size:64px;font-style:normal}
+#game #ucard button,#game #lcard button{width:auto;background:#c6f24e;color:#141414;border:3px solid #141414;border-radius:30px;padding:10px 22px;font:700 18px inherit;box-shadow:4px 4px 0 #141414}
+#uboard{position:relative;display:grid;grid-template-columns:repeat(10,1fr);border:4px solid #141414;margin:8px 0}
+#uboard div{aspect-ratio:1;background:#e6dcff;color:#141414;font-size:9px;padding:1px}
+#uboard div.g{background:#b9a3ff}
+#uboard svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#uboard i{position:absolute;width:6%;aspect-ratio:1;border-radius:50%;border:2px solid #141414;transition:left .15s,top .15s}
+#lboard{display:grid;grid-template:repeat(15,1fr)/repeat(15,1fr);aspect-ratio:1;background:#fff;border:4px solid #141414;margin:8px 0;color:#141414}
+#lboard div{border:1px solid #0003;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;font-size:11px}
+#lboard button{width:80%;height:80%;min-width:0;min-height:0;padding:0;margin:0;align-self:center;justify-self:center;border-radius:50%;border:2px solid #141414;color:#141414;font:700 10px sans-serif;box-shadow:none}
+#lboard button.go{box-shadow:0 0 0 3px #141414;animation:goyang .6s infinite;z-index:1}
+</style>
 <div id="tcard"><span>VS KOMPUTER</span> <span>2 PEMAIN</span><h2>TIC-TAC-<br>TOE</h2><p>Susun 3 tanda sejajar. Lawan komputer atau main berdua.</p><button id="tttopen">MAIN ➜</button>
 <svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke-width="5" stroke-linecap="round"><path stroke="#fff" d="M35 5v90M65 5v90M5 35h90M5 65h90"/><path stroke="#ffd93b" d="M10 10l18 18M28 10L10 28M41 41l18 18M59 41L41 59M72 72l18 18M90 72L72 90"/><g stroke="#5ee8ff"><circle cx="50" cy="19" r="9"/><circle cx="81" cy="19" r="9"/></g><path stroke="#c6f24e" d="M5 5l90 90"/></svg></div>
 <div id="qcard"><span>SOLO</span> <span>KUIS</span><h2>KUIS TRIVIA</h2><p>Kuis pengetahuan umum acak dengan skor dan timer.</p><button id="quizopen">MAIN ➜</button><b>?</b></div>
@@ -1441,6 +1460,130 @@ function spinWheel() {
   show(el("button", "← Kembali", close), el("h2", "Spin Wheel"), box, spin, result, title, options, row(input, el("button", "+ Tambah", add)));
 }
 document.getElementById("spinopen").onclick = spinWheel;
+
+const uw = [["Merah", "#e53935"], ["Hijau", "#2ebd4e"], ["Kuning", "#ffcc00"], ["Biru", "#1e88e5"]];
+const ujump = { 4: 25, 9: 31, 21: 42, 28: 76, 51: 67, 71: 91, 80: 99, 17: 7, 54: 34, 62: 19, 64: 60, 87: 36, 93: 73, 98: 79 };
+let un = 2, ucol = [0, 1, 2, 3];
+const uxy = n => { const y = Math.floor((n - 1) / 10), x = (n - 1) % 10; return [(y % 2 ? 9 - x : x) * 10 + 5, (9 - y) * 10 + 5]; };
+function ularMenu(title = "Ular Tangga", play = ularPlay) {
+  const pick = (t, on, fn) => el("button", t, fn, on ? "on" : "");
+  leave();
+  const out = [el("button", "Kembali", close), el("h2", title), el("b", "JUMLAH PEMAIN"), row(...[4, 3, 2, 1].map(n => pick(n + " Player", un === n, () => { un = n; ularMenu(title, play); })))];
+  for (let p = 0; p < un; p++) out.push(el("b", "WARNA PLAYER " + (p + 1)), row(...uw.map(([name], c) => pick(name, ucol[p] === c, () => {
+    ucol[ucol.indexOf(c)] = ucol[p]; ucol[p] = c; ularMenu(title, play);
+  }))));
+  if (un === 1) out.push(el("p", "1 Player: kamu lawan bot."));
+  out.push(el("button", "Mulai", play));
+  show(...out);
+}
+function ularPlay() {
+  leave();
+  const players = ucol.slice(0, un === 1 ? 2 : un).map((c, i) => ({ c: uw[c], name: un === 1 && i ? "Bot" : "Player " + (i + 1), bot: un === 1 && i === 1, at: 1 }));
+  let turn = 0, alive = true;
+  stop = () => alive = false;
+  const board = el("div"), status = el("h3"), dice = el("button", "🎲 Kocok dadu", () => roll());
+  board.id = "uboard";
+  for (let r = 9; r >= 0; r--) for (let k = 0; k < 10; k++) {
+    const n = r * 10 + (r % 2 ? 10 - k : k + 1);
+    board.append(el("div", String(n), null, (r + k) % 2 ? "g" : ""));
+  }
+  const lines = Object.entries(ujump).map(([a, b]) => {
+    const [x, y] = uxy(+a), [u, v] = uxy(b);
+    return b > a ? `<path d="M${x} ${y}L${u} ${v}" stroke="#8a5a2b" stroke-width="3.5" stroke-dasharray="1 1"/>`
+      : `<path d="M${x} ${y}Q${(x + u) / 2 + 12} ${(y + v) / 2} ${u} ${v}" stroke="#2e7d32" stroke-width="2.2"/><circle cx="${x}" cy="${y}" r="2.5" fill="#2e7d32"/>`;
+  });
+  board.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 100 100" fill="none" opacity=".8">${lines.join("")}</svg>`);
+  const move = (p, i) => { const [x, y] = uxy(p.at); p.dot.style.left = x - 5 + (i % 2) * 4 + "%"; p.dot.style.top = y - 5 + (i > 1 ? 4 : 0) + "%"; };
+  players.forEach((p, i) => { p.dot = el("i"); p.dot.style.background = p.c[1]; board.append(p.dot); move(p, i); });
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const next = text => {
+    const p = players[turn];
+    status.textContent = (text ? text + " · " : "") + "Giliran " + p.name + " (" + p.c[0] + ")";
+    status.style.color = p.c[1];
+    dice.disabled = p.bot;
+    if (p.bot) setTimeout(() => alive && roll(), 900);
+  };
+  async function roll() {
+    dice.disabled = true;
+    const p = players[turn], d = 1 + Math.floor(Math.random() * 6);
+    status.textContent = p.name + " dapat " + d;
+    await wait(400);
+    if (p.at + d <= 100) for (let s = 0; s < d && alive; s++) { p.at++; move(p, turn); await wait(180); }
+    if (!alive) return;
+    if (ujump[p.at]) { await wait(200); p.at = ujump[p.at]; move(p, turn); }
+    if (p.at === 100) { status.textContent = "🏆 " + p.name + " (" + p.c[0] + ") menang!"; return; }
+    if (d !== 6) turn = (turn + 1) % players.length;
+    next("Dadu " + d);
+  }
+  show(el("button", "Keluar", close), status, board, dice, el("button", "Main lagi", ularPlay));
+  next();
+}
+const ltrack = "1,6 2,6 3,6 4,6 5,6 6,5 6,4 6,3 6,2 6,1 6,0 7,0 8,0 8,1 8,2 8,3 8,4 8,5 9,6 10,6 11,6 12,6 13,6 14,6 14,7 14,8 13,8 12,8 11,8 10,8 9,8 8,9 8,10 8,11 8,12 8,13 8,14 7,14 6,14 6,13 6,12 6,11 6,10 6,9 5,8 4,8 3,8 2,8 1,8 0,8 0,7 0,6".split(" ").map(a => a.split(",").map(Number));
+const lsafe = [0, 8, 13, 21, 26, 34, 39, 47];
+const lfinal = [k => [k, 7], k => [7, k], k => [14 - k, 7], k => [7, 14 - k]];
+const lbase = [[1, 1], [10, 1], [10, 10], [1, 10]];
+function ludoPlay() {
+  leave();
+  const players = ucol.slice(0, un === 1 ? 2 : un).map((c, i) => ({ c, name: un === 1 && i ? "Bot" : "Player " + (i + 1), bot: un === 1 && i === 1, t: [-1, -1, -1, -1] })).sort((a, b) => a.c - b.c);
+  let turn = Math.max(0, players.findIndex(p => p.c === ucol[0])), die = 0, alive = true;
+  stop = () => alive = false;
+  const board = el("div"), status = el("h3"), dice = el("button", "🎲 Kocok dadu", () => roll());
+  board.id = "lboard";
+  const at = (e, x, y, w = 1) => { e.style.gridArea = `${y + 1}/${x + 1}/span ${w}/span ${w}`; board.append(e); return e; };
+  const cell = (x, y, color, text = "") => { const d = at(el("div", text), x, y); if (color) d.style.background = color; };
+  uw.forEach(([, color], c) => { const [x, y] = lbase[c]; at(el("div"), x - 1, y - 1, 6).style.background = color; at(el("div"), x, y, 4).style.background = "#fff"; });
+  ltrack.forEach(([x, y], i) => cell(x, y, i % 13 ? "#fff" : uw[i / 13][1], lsafe.includes(i) ? "★" : ""));
+  lfinal.forEach((f, c) => { for (let k = 1; k <= 5; k++) cell(...f(k), uw[c][1]); });
+  cell(7, 7, "#fff", "🏆");
+  const square = (p, s) => (p.c * 13 + s) % 52;
+  const can = (p, s) => s < 0 ? die === 6 : s + die <= 56;
+  const victims = (p, s) => s > 50 || lsafe.includes(square(p, s)) ? [] : players.filter(o => o !== p).flatMap(o => o.t.map((v, k) => ({ o, k, v }))).filter(x => x.v >= 0 && x.v <= 50 && square(x.o, x.v) === square(p, s));
+  const draw = () => {
+    board.querySelectorAll("button").forEach(b => b.remove());
+    const used = {};
+    players.forEach(p => p.t.forEach((s, k) => {
+      const [x, y] = s < 0 ? [lbase[p.c][0] + (k % 2) * 2 + .5 | 0, lbase[p.c][1] + (k > 1 ? 2 : 0)] : s <= 50 ? ltrack[square(p, s)] : s < 56 ? lfinal[p.c](s - 50) : [7, 7];
+      const n = used[x + "," + y] = (used[x + "," + y] || 0) + 1;
+      const go = die && p === players[turn] && !p.bot && can(p, s);
+      const b = at(el("button", String(k + 1), () => go && move(k), go ? "go" : ""), x, y);
+      b.style.background = uw[p.c][1];
+      b.style.transform = `translate(${(n - 1) % 4 * 18}%, ${(n - 1) % 4 * -10}%)`;
+    }));
+  };
+  const next = text => {
+    die = 0; draw();
+    const p = players[turn];
+    status.textContent = (text ? text + " · " : "") + "Giliran " + p.name + " (" + uw[p.c][0] + ")";
+    status.style.color = uw[p.c][1];
+    dice.disabled = p.bot;
+    if (p.bot) setTimeout(() => alive && roll(), 900);
+  };
+  const pass = text => { if (die !== 6) turn = (turn + 1) % players.length; next(text); };
+  function roll() {
+    dice.disabled = true;
+    const p = players[turn];
+    die = 1 + Math.floor(Math.random() * 6);
+    status.textContent = p.name + " dapat " + die;
+    const open = [0, 1, 2, 3].filter(k => can(p, p.t[k]));
+    if (!open.length) return setTimeout(() => alive && pass("Tidak bisa jalan"), 900);
+    const score = k => { const s = p.t[k], to = s < 0 ? 0 : s + die; return victims(p, to).length * 1000 + (to === 56) * 500 + (s < 0) * 200 + to; };
+    if (p.bot) return setTimeout(() => alive && move(open.sort((a, b) => score(b) - score(a))[0]), 700);
+    if (open.every(k => p.t[k] === p.t[open[0]])) return setTimeout(() => alive && move(open[0]), 600);
+    status.textContent += ", pilih pion";
+    draw();
+  }
+  function move(k) {
+    const p = players[turn], to = p.t[k] < 0 ? 0 : p.t[k] + die;
+    victims(p, to).forEach(x => x.o.t[x.k] = -1);
+    p.t[k] = to;
+    if (p.t.every(s => s === 56)) { die = 0; draw(); status.textContent = "🏆 " + p.name + " (" + uw[p.c][0] + ") menang!"; return; }
+    pass("Dadu " + die);
+  }
+  show(el("button", "Keluar", close), status, board, dice, el("button", "Main lagi", ludoPlay));
+  next();
+}
+document.getElementById("ularopen").onclick = () => ularMenu();
+document.getElementById("ludoopen").onclick = () => ularMenu("Ludo", ludoPlay);
 const list = document.getElementById("list");
 new MutationObserver(() => list.querySelectorAll(".msg:not([data-c])").forEach(m => {
   const found = m.textContent.match(/\?catur=(\w+)/);
@@ -1545,6 +1688,7 @@ document.getElementById("auth").addEventListener("click", e => {
 @keyframes goyang{30%{transform:rotate(-14deg) scale(1.2)}70%{transform:rotate(12deg)}}
 #home,:root[data-theme] #home,#account,#game,#friends{padding-bottom:120px!important}
 #gameback{display:none!important}
+body:has(#catur:not([hidden])) #bnav{display:none}
 </style>
 <script>
 (() => {
