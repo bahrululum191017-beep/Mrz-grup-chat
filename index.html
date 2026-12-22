@@ -40,6 +40,15 @@ header button{border:0;background:none;color:var(--ink);padding:8px}
 #call{display:flex;flex-direction:column;justify-content:center;gap:12px}
 #call video{width:100%;max-height:38vh;background:#000;border-radius:8px}
 #error{min-height:1.4em}
+#game>.diebox{max-width:none;margin:0;position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#0007}
+.diebox b{background:#fff;color:#141414;border:3px solid #141414;border-radius:30px;padding:8px 20px;font-size:20px}
+.die{width:110px;height:110px;padding:14px;box-sizing:border-box;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;background:#fff;border:4px solid #141414;border-radius:22px;box-shadow:6px 6px 0 #141414}
+.die i.p{width:20px;height:20px;border-radius:50%;background:#141414}
+.die.spin{animation:diespin .45s linear infinite}
+@keyframes diespin{50%{transform:translateY(-30px) rotate(180deg) scale(1.15)}100%{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.die.spin{animation:none}}
+#game #uboard[data-m="1"]>div{background:#d9f1ff}#game #uboard[data-m="1"]>div.g{background:#93d0f5}
+#game #uboard[data-m="2"]>div{background:#ffe3d5}#game #uboard[data-m="2"]>div.g{background:#ffaa8a}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -1463,7 +1472,23 @@ document.getElementById("spinopen").onclick = spinWheel;
 
 const uw = [["Merah", "#e53935"], ["Hijau", "#2ebd4e"], ["Kuning", "#ffcc00"], ["Biru", "#1e88e5"]];
 const ujump = { 4: 25, 9: 31, 21: 42, 28: 76, 51: 67, 71: 91, 80: 99, 17: 7, 54: 34, 62: 19, 64: 60, 87: 36, 93: 73, 98: 79 };
-let un = 2, ucol = [0, 1, 2, 3];
+let un = 2, ucol = [0, 1, 2, 3], umap = 0;
+const umaps = [["Klasik", ujump],
+  ["Laut", { 3: 22, 8: 30, 20: 41, 36: 57, 50: 72, 63: 82, 75: 96, 25: 5, 47: 19, 56: 37, 68: 49, 84: 58, 94: 73, 99: 61 }],
+  ["Lava", { 6: 27, 14: 46, 33: 52, 44: 77, 66: 86, 24: 3, 39: 18, 53: 12, 69: 31, 78: 43, 89: 48, 92: 70, 97: 55, 99: 41 }]];
+async function rollDie(d) {
+  const box = el("div", "", null, "diebox"), die = el("div", "", null, "die"), label = el("b", "Mengocok...");
+  const face = n => die.replaceChildren(...Array.from({ length: 9 }, (_, i) => el("i", "", null, [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]][n - 1].includes(i) ? "p" : "")));
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  box.append(die, label);
+  document.getElementById("game").append(box);
+  die.classList.add("spin");
+  for (let i = 0; i < 9; i++) { face(1 + Math.floor(Math.random() * 6)); await wait(100); }
+  die.classList.remove("spin");
+  face(d); label.textContent = "Keluar angka " + d;
+  await wait(800);
+  box.remove();
+}
 const uxy = n => { const y = Math.floor((n - 1) / 10), x = (n - 1) % 10; return [(y % 2 ? 9 - x : x) * 10 + 5, (9 - y) * 10 + 5]; };
 function ularMenu(title = "Ular Tangga", play = ularPlay) {
   const pick = (t, on, fn) => el("button", t, fn, on ? "on" : "");
@@ -1472,6 +1497,7 @@ function ularMenu(title = "Ular Tangga", play = ularPlay) {
   for (let p = 0; p < un; p++) out.push(el("b", "WARNA PLAYER " + (p + 1)), row(...uw.map(([name], c) => pick(name, ucol[p] === c, () => {
     ucol[ucol.indexOf(c)] = ucol[p]; ucol[p] = c; ularMenu(title, play);
   }))));
+  if (play === ularPlay) out.push(el("b", "PILIH MAP"), row(...umaps.map(([name], m) => pick(name, umap === m, () => { umap = m; ularMenu(title, play); }))));
   if (un === 1) out.push(el("p", "1 Player: kamu lawan bot."));
   out.push(el("button", "Mulai", play));
   show(...out);
@@ -1483,11 +1509,13 @@ function ularPlay() {
   stop = () => alive = false;
   const board = el("div"), status = el("h3"), dice = el("button", "🎲 Kocok dadu", () => roll());
   board.id = "uboard";
+  board.dataset.m = umap;
+  const jump = umaps[umap][1];
   for (let r = 9; r >= 0; r--) for (let k = 0; k < 10; k++) {
     const n = r * 10 + (r % 2 ? 10 - k : k + 1);
     board.append(el("div", String(n), null, (r + k) % 2 ? "g" : ""));
   }
-  const lines = Object.entries(ujump).map(([a, b]) => {
+  const lines = Object.entries(jump).map(([a, b]) => {
     const [x, y] = uxy(+a), [u, v] = uxy(b);
     return b > a ? `<path d="M${x} ${y}L${u} ${v}" stroke="#8a5a2b" stroke-width="3.5" stroke-dasharray="1 1"/>`
       : `<path d="M${x} ${y}Q${(x + u) / 2 + 12} ${(y + v) / 2} ${u} ${v}" stroke="#2e7d32" stroke-width="2.2"/><circle cx="${x}" cy="${y}" r="2.5" fill="#2e7d32"/>`;
@@ -1506,11 +1534,12 @@ function ularPlay() {
   async function roll() {
     dice.disabled = true;
     const p = players[turn], d = 1 + Math.floor(Math.random() * 6);
+    await rollDie(d);
+    if (!alive) return;
     status.textContent = p.name + " dapat " + d;
-    await wait(400);
     if (p.at + d <= 100) for (let s = 0; s < d && alive; s++) { p.at++; move(p, turn); await wait(180); }
     if (!alive) return;
-    if (ujump[p.at]) { await wait(200); p.at = ujump[p.at]; move(p, turn); }
+    if (jump[p.at]) { await wait(200); p.at = jump[p.at]; move(p, turn); }
     if (p.at === 100) { status.textContent = "🏆 " + p.name + " (" + p.c[0] + ") menang!"; return; }
     if (d !== 6) turn = (turn + 1) % players.length;
     next("Dadu " + d);
@@ -1559,10 +1588,12 @@ function ludoPlay() {
     if (p.bot) setTimeout(() => alive && roll(), 900);
   };
   const pass = text => { if (die !== 6) turn = (turn + 1) % players.length; next(text); };
-  function roll() {
+  async function roll() {
     dice.disabled = true;
     const p = players[turn];
     die = 1 + Math.floor(Math.random() * 6);
+    await rollDie(die);
+    if (!alive) return;
     status.textContent = p.name + " dapat " + die;
     const open = [0, 1, 2, 3].filter(k => can(p, p.t[k]));
     if (!open.length) return setTimeout(() => alive && pass("Tidak bisa jalan"), 900);
