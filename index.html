@@ -308,6 +308,36 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
     <p><b>Checklist pemulihan</b><br>1. Domain: amankan akun registrar dan DNS.<br>2. Hosting: cek deploy lama di Vercel.<br>3. File dan database: ambil versi lama dari GitHub dan backup Firebase.<br>4. Keamanan: ganti sandi, aktifkan 2FA, keluarkan sesi asing.</p>
     <form id="clfileform"><input id="clfile" type="file" accept=".html,.htm,text/html" required><button>Simpan salinan file</button></form>
   </details>
+  <details><summary>MP4 ke foto live</summary>
+    <form id="flform"><input id="flurl" type="url" placeholder="Link video .mp4" required><button>Ubah</button></form>
+    <small id="flstat">Data dikirim ke api.nexadev.my.id.</small>
+    <div id="flout"></div>
+  </details>
+  <details><summary>Buat QR</summary>
+    <form id="qrform"><input id="qrurl" placeholder="Teks atau link" maxlength="500" required><button>Buat QR</button></form>
+    <small id="qrstat">QR dibuat langsung di perangkatmu.</small>
+    <div id="qrout"></div>
+  </details>
+  <details><summary>SS tampilan HP</summary>
+    <form id="ssform"><input id="ssurl" type="url" placeholder="Link website" required><button>Ambil SS</button></form>
+    <small id="ssstat">Data dikirim ke api.nexadev.my.id.</small>
+    <div id="ssout"></div>
+  </details>
+  <details><summary>Unduh Instagram</summary>
+    <form id="igform"><input id="igurl" type="url" placeholder="Link reel atau postingan" required><button>Ambil</button></form>
+    <small id="igstat">Data dikirim ke api.nexadev.my.id. Unduh hanya yang diizinkan pemiliknya.</small>
+    <div id="igout"></div>
+  </details>
+  <details><summary>Unduh Facebook</summary>
+    <form id="fbform"><input id="fburl" type="url" placeholder="Link video Facebook" required><button>Ambil</button></form>
+    <small id="fbstat">Data dikirim ke api.nexadev.my.id. Unduh hanya yang diizinkan pemiliknya.</small>
+    <div id="fbout"></div>
+  </details>
+  <details><summary>Random anime</summary>
+    <form id="raform"><button>Tampilkan</button></form>
+    <small id="rastat">Gambar dari api.nexadev.my.id.</small>
+    <div id="raout"></div>
+  </details>
   <details><summary>Spotify Play</summary>
     <form id="sform"><input id="sq" type="search" placeholder="Judul lagu" required><button>Putar</button></form>
     <small id="sstat">Memakai pemutar resmi Spotify.</small>
@@ -355,6 +385,16 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
     <output id="tout">00:00</output>
   </details>
   <h2>Canva</h2>
+  <details><summary>Stalker ML</summary>
+    <form id="mlform"><input id="mlid" inputmode="numeric" pattern="[0-9]+" placeholder="User ID" required><input id="mlzone" inputmode="numeric" pattern="[0-9]+" placeholder="Zone ID" required><button>Cek</button></form>
+    <small id="mlstat">Data dikirim ke api.nexadev.my.id.</small>
+    <div id="mlout"></div>
+  </details>
+  <details><summary>Stalker FF</summary>
+    <form id="ffform"><input id="ffid" inputmode="numeric" pattern="[0-9]+" placeholder="ID Free Fire" required><button>Cek</button></form>
+    <small id="ffstat">Data dikirim ke api.nexadev.my.id.</small>
+    <div id="ffout"></div>
+  </details>
   <details><summary>FF fake squad</summary>
     <form id="cv4"><input name="nickname1" placeholder="Nickname 1" maxlength="30" required><input name="nickname2" placeholder="Nickname 2" maxlength="30" required><input name="nickname3" placeholder="Nickname 3" maxlength="30" required><input name="nickname4" placeholder="Nickname 4" maxlength="30" required><button>Buat gambar</button></form>
     <small></small>
@@ -2156,6 +2196,76 @@ body:has(#catur:not([hidden])) #bnav{display:none}
     if (!/\.html?$/i.test(f.name)) { stat.textContent = "File harus .html atau .htm."; return; }
     try { clSave(await f.text(), clName(f.name.replace(/\.html?$/i, "")) + "-copy.html"); stat.textContent = "Salinan file tersimpan."; }
     catch (err) { stat.textContent = "Gagal membaca file: " + err.message; }
+  };
+  const tampil = (out, data) => {
+    const seen = new Set();
+    const walk = (v, key) => {
+      if (/^(status|statuscode|author|creator|timestamp)$/i.test(key) || v === null || v === "") return;
+      if (typeof v === "object") { for (const [k, x] of Object.entries(v)) walk(x, Array.isArray(v) ? key : k); return; }
+      const text = String(v);
+      if (!text.startsWith("https://")) {
+        const p = document.createElement("p");
+        p.textContent = (key ? key + ": " : "") + text; out.append(p); return;
+      }
+      if (seen.has(text)) return;
+      seen.add(text);
+      if (/\.(jpe?g|png|webp|gif)(\?|$)/i.test(text) || /image|img|thumb|avatar|photo/i.test(key)) {
+        const img = document.createElement("img");
+        img.src = text; img.alt = key || "Hasil"; img.onerror = () => img.remove(); out.append(img);
+      }
+      const a = document.createElement("a");
+      a.href = text; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Buka " + (key || "hasil"); out.append(a);
+    };
+    walk(data, "");
+  };
+  const alat = (id, path) => $(id + "form").onsubmit = async e => {
+    e.preventDefault();
+    const out = $(id + "out"), stat = $(id + "stat"), btn = e.target.querySelector("button");
+    out.textContent = ""; stat.textContent = "Memproses, tunggu sebentar..."; btn.disabled = true;
+    try {
+      const r = await fetch("https://api.nexadev.my.id" + path());
+      if (!r.ok) throw new Error("status " + r.status);
+      if (/^(image|video)\//.test(r.headers.get("content-type") || "")) {
+        const blob = await r.blob(), src = URL.createObjectURL(blob);
+        const media = document.createElement(blob.type.startsWith("video") ? "video" : "img"), a = document.createElement("a");
+        media.src = src; media.controls = true; media.style.width = "100%";
+        a.href = src; a.download = "hasil." + blob.type.split("/")[1]; a.textContent = "Unduh hasil";
+        out.append(media, a);
+      } else {
+        const j = await r.json();
+        if (j.status === false) throw new Error(j.message || j.msg || "permintaan ditolak");
+        tampil(out, j.result ?? j.data ?? j);
+      }
+      if (!out.children.length) throw new Error("hasil kosong");
+      stat.textContent = "Selesai.";
+    } catch (err) { stat.textContent = "Gagal: " + err.message + ". Cek isian lalu coba lagi."; }
+    finally { btn.disabled = false; }
+  };
+  const q = i => encodeURIComponent($(i).value.trim());
+  alat("fl", () => "/api/fotolive/?url=" + q("flurl"));
+  alat("ss", () => "/api/ss?url=" + q("ssurl") + "&device=phone");
+  alat("ig", () => "/api/ig?url=" + q("igurl"));
+  alat("fb", () => "/api/fb?url=" + q("fburl"));
+  alat("ra", () => "/api/random/anime");
+  alat("ml", () => "/api/ml?id=" + q("mlid") + "&zone=" + q("mlzone"));
+  alat("ff", () => "/api/ff?id=" + q("ffid"));
+  $("qrform").onsubmit = async e => {
+    e.preventDefault();
+    const out = $("qrout"), stat = $("qrstat");
+    out.textContent = ""; stat.textContent = "Membuat QR...";
+    try {
+      if (!window.QRCode) await new Promise((ok, no) => {
+        const x = document.createElement("script");
+        x.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+        x.onload = ok; x.onerror = () => { x.remove(); no(new Error("library QR gagal dimuat")); };
+        document.head.append(x);
+      });
+      const box = document.createElement("div");
+      box.style.cssText = "width:272px;padding:16px;background:#fff;margin:8px auto";
+      new QRCode(box, { text: $("qrurl").value, width: 240, height: 240 });
+      out.append(box);
+      stat.textContent = "Tekan lama gambar QR untuk menyimpan.";
+    } catch (err) { stat.textContent = "Gagal: " + (err.message || "teks terlalu panjang") + "."; }
   };
   $("pform").onsubmit = e => {
     e.preventDefault();
