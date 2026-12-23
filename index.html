@@ -2211,8 +2211,9 @@ body:has(#catur:not([hidden])) #bnav{display:none}
     e.preventDefault();
     const out = $(id + "out"), stat = $(id + "stat");
     out.textContent = ""; stat.textContent = "Memproses, tunggu sebentar...";
+    let src = "";
     try {
-      const r = await fetch("https://api.nexadev.my.id" + path + "?" + param + "=" + encodeURIComponent($(id + "file") ? await uploadFoto($(id + "file").files[0]) : $(id + "url").value.trim()));
+      const r = await fetch("https://api.nexadev.my.id" + path + "?" + param + "=" + encodeURIComponent(src = $(id + "file") ? await uploadFoto($(id + "file").files[0]) : $(id + "url").value.trim()));
       if (!r.ok) throw new Error("status " + r.status);
       let link;
       if ((r.headers.get("content-type") || "").startsWith("image/")) link = URL.createObjectURL(await r.blob());
@@ -2226,7 +2227,13 @@ body:has(#catur:not([hidden])) #bnav{display:none}
       a.href = link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Buka hasil";
       out.append(a);
       stat.textContent = "Selesai.";
-    } catch (err) { stat.textContent = "Gagal: " + err.message + ". " + ($(id + "file") ? "Coba lagi atau pilih foto lain." : "Cek link lalu coba lagi."); }
+    } catch (err) { stat.textContent = "Gagal: " + err.message + ". " + ($(id + "file") ? "Coba lagi atau pilih foto lain." : "Cek link lalu coba lagi.");
+      if ($(id + "file") && src) {
+        const t = document.createElement("a");
+        t.href = src; t.target = "_blank"; t.rel = "noopener noreferrer"; t.textContent = "Cek foto terunggah: " + src;
+        out.append(t);
+      }
+    }
   };
   nexa("cc", "/api/capcut/", "url");
   nexa("hd", "/tools/hd/", "image");
