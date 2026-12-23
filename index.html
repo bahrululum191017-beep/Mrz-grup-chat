@@ -295,6 +295,13 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
     <small id="biostat">Username dikirim ke layanan tikwm.com.</small>
     <div id="bioout"></div>
   </details>
+  <details><summary>MRZ Web Cloner</summary>
+    <form id="clform"><input id="clurl" type="url" placeholder="https://contoh.com" required>
+      <label style="width:100%"><input id="clok" type="checkbox" required style="flex:none;width:auto"> Saya pemilik website ini atau punya izin menyalinnya.</label>
+      <button>Ambil HTML</button></form>
+    <small id="clstat">Hanya menyimpan HTML. Website yang tidak mengizinkan CORS tidak bisa diambil.</small>
+    <form id="clfileform"><input id="clfile" type="file" accept=".html,.htm,text/html" required><button>Simpan salinan file</button></form>
+  </details>
   <details><summary>Spotify Play</summary>
     <form id="sform"><input id="sq" type="search" placeholder="Judul lagu" required><button>Putar</button></form>
     <small id="sstat">Memakai pemutar resmi Spotify.</small>
@@ -1988,6 +1995,38 @@ body:has(#catur:not([hidden])) #bnav{display:none}
       stat.textContent = "Bio @" + name + " ditemukan.";
     } catch (err) { stat.textContent = "Gagal: " + err.message + ". Cek username lalu coba lagi."; }
     finally { btn.disabled = false; }
+  };
+  const clName = v => (v.replace(/[^a-z0-9_-]/gi, "-").replace(/-+/g, "-").slice(0, 60) || "website-backup");
+  const clSave = (text, name) => {
+    const a = document.createElement("a"), url = URL.createObjectURL(new Blob([text], { type: "text/html;charset=utf-8" }));
+    a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
+  $("clform").onsubmit = async e => {
+    e.preventDefault();
+    const stat = $("clstat"), btn = e.target.querySelector("button");
+    let u;
+    try { u = new URL($("clurl").value.trim()); if (!/^https?:$/.test(u.protocol)) throw 0; }
+    catch { stat.textContent = "URL harus diawali http:// atau https://."; return; }
+    stat.textContent = "Mengambil halaman..."; btn.disabled = true;
+    try {
+      const r = await fetch(u.href, { credentials: "omit" });
+      if (!r.ok) throw new Error("status " + r.status);
+      const type = r.headers.get("content-type") || "";
+      if (type && !/text\/html|application\/xhtml/i.test(type)) throw new Error("alamat ini bukan halaman HTML");
+      const text = await r.text();
+      if (!text.trim()) throw new Error("halaman kosong");
+      clSave(text, clName(u.hostname + "-" + (u.pathname.split("/").filter(Boolean).pop() || "index")) + ".html");
+      stat.textContent = "HTML tersimpan. Gambar dan file CSS/JS terpisah tidak ikut.";
+    } catch (err) { stat.textContent = "Gagal: " + err.message + ". Website itu mungkin tidak mengizinkan CORS."; }
+    finally { btn.disabled = false; }
+  };
+  $("clfileform").onsubmit = async e => {
+    e.preventDefault();
+    const f = $("clfile").files[0], stat = $("clstat");
+    if (!/\.html?$/i.test(f.name)) { stat.textContent = "File harus .html atau .htm."; return; }
+    try { clSave(await f.text(), clName(f.name.replace(/\.html?$/i, "")) + "-copy.html"); stat.textContent = "Salinan file tersimpan."; }
+    catch (err) { stat.textContent = "Gagal membaca file: " + err.message; }
   };
   $("pform").onsubmit = e => {
     e.preventDefault();
