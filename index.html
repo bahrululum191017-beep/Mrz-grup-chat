@@ -295,12 +295,14 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
     <small id="biostat">Username dikirim ke layanan tikwm.com.</small>
     <div id="bioout"></div>
   </details>
-  <details><summary>Web Recovery Mobile</summary>
+  <details><summary>Pengclone Web</summary>
     <form id="clform"><input id="clurl" type="url" placeholder="https://contoh.com" required>
       <label style="width:100%"><input id="clok" type="checkbox" required style="flex:none;width:auto"> Saya pemilik website ini atau punya izin menyalinnya.</label>
       <button>Ambil HTML</button>
-      <button type="button" id="clscan">Scan aset</button><button type="button" id="clview">Buka &amp; pratinjau</button><button type="button" id="clnote">Simpan URL sebagai catatan</button></form>
+      <label style="width:100%">Kedalaman <select id="cldepth"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="5">5</option></select></label>
+      <button type="button" id="clzip">Full clone (ZIP)</button><button type="button" id="clscan">Scan aset</button><button type="button" id="clview">Buka &amp; pratinjau</button><button type="button" id="clnote">Simpan URL sebagai catatan</button></form>
     <small id="clstat">Hanya menyimpan HTML. Website yang tidak mengizinkan CORS tidak bisa diambil.</small>
+    <div id="clzipout"></div>
     <div id="clscanout"></div>
     <div id="clframe"></div>
     <p><b>Checklist pemulihan</b><br>1. Domain: amankan akun registrar dan DNS.<br>2. Hosting: cek deploy lama di Vercel.<br>3. File dan database: ambil versi lama dari GitHub dan backup Firebase.<br>4. Keamanan: ganti sandi, aktifkan 2FA, keluarkan sesi asing.</p>
@@ -2078,6 +2080,73 @@ body:has(#catur:not([hidden])) #bnav{display:none}
       save.onclick = () => clSave("Website: " + site + "\n\n" + box.value + "\n\nIni daftar URL aset, bukan salinan file.", "daftar-aset.txt");
       out.append(sum, box, save);
       stat.textContent = "Scan selesai, " + list.length + " aset terdeteksi.";
+    } catch (err) { stat.textContent = "Gagal: " + err.message + ". Website itu mungkin tidak mengizinkan CORS."; }
+    finally { btn.disabled = false; }
+  };
+  const clPath = u => {
+    let p = u.pathname.replace(/^\/+/, "");
+    if (!p || p.endsWith("/")) p += "index.html";
+    else if (!/\.[a-z0-9]{1,8}$/i.test(p)) p += "/index.html";
+    if (u.search) p = p.replace(/(\.[^./]+)$/, "_" + [...u.search].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0).toString(36) + "$1");
+    return p;
+  };
+  const clRel = (from, to) => {
+    const a = from.split("/").slice(0, -1), b = to.split("/");
+    while (a.length && b.length > 1 && a[0] === b[0]) { a.shift(); b.shift(); }
+    return "../".repeat(a.length) + b.join("/");
+  };
+  const clLib = () => window.JSZip ? Promise.resolve() : new Promise((ok, fail) => {
+    const t = document.createElement("script");
+    t.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+    t.onload = ok; t.onerror = () => { t.remove(); fail(new Error("library ZIP gagal dimuat")); };
+    document.head.append(t);
+  });
+  let clZipUrl;
+  $("clzip").onclick = async () => {
+    const site = clUrl(), stat = $("clstat"), out = $("clzipout"), btn = $("clzip");
+    if (!site) return;
+    if (!$("clok").checked) { stat.textContent = "Centang pernyataan izin terlebih dahulu."; return; }
+    out.textContent = ""; btn.disabled = true;
+    try {
+      await clLib();
+      const zip = new JSZip(), origin = new URL(site).origin, depth = Number($("cldepth").value);
+      const queue = [[site, 0]], seen = new Set();
+      let saved = 0;
+      while (queue.length && saved < 100) {
+        const [url, level] = queue.shift(), u = new URL(url);
+        u.hash = "";
+        if (u.origin !== origin || seen.has(u.href)) continue;
+        seen.add(u.href);
+        stat.textContent = "Mengambil file ke-" + (saved + 1) + "...";
+        let r;
+        try { r = await fetch(u.href, { credentials: "omit" }); }
+        catch (err) { if (!saved) throw err; continue; }
+        if (!r.ok) continue;
+        const type = r.headers.get("content-type") || "", name = clPath(u);
+        let data = await r.arrayBuffer();
+        if (type.includes("text/html")) {
+          const doc = new DOMParser().parseFromString(new TextDecoder().decode(data), "text/html");
+          for (const x of doc.querySelectorAll("a[href], link[href], script[src], img[src], source[src]")) {
+            const attr = x.hasAttribute("href") ? "href" : "src", value = x.getAttribute(attr);
+            if (!value || value.startsWith("#")) continue;
+            let t;
+            try { t = new URL(value, u); } catch { continue; }
+            if (t.origin !== origin || (x.tagName === "A" && level >= depth)) continue;
+            queue.push([t.href, x.tagName === "A" ? level + 1 : level]);
+            x.setAttribute(attr, clRel(name, clPath(t)) + t.hash);
+          }
+          data = "<!doctype html>\n" + doc.documentElement.outerHTML;
+        }
+        zip.file(name, data);
+        saved++;
+      }
+      if (!saved) throw new Error("tidak ada file yang berhasil diambil");
+      if (clZipUrl) URL.revokeObjectURL(clZipUrl);
+      clZipUrl = URL.createObjectURL(await zip.generateAsync({ type: "blob" }));
+      const a = document.createElement("a");
+      a.href = clZipUrl; a.download = "website-backup.zip"; a.textContent = "Unduh ZIP";
+      out.append(a);
+      stat.textContent = "Selesai, " + saved + " file masuk ZIP.";
     } catch (err) { stat.textContent = "Gagal: " + err.message + ". Website itu mungkin tidak mengizinkan CORS."; }
     finally { btn.disabled = false; }
   };
