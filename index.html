@@ -280,6 +280,11 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
 </div>
 <div id="tools" hidden>
   <h2>Tools</h2>
+  <details><summary>Unduh video TikTok</summary>
+    <form id="vform"><input id="vurl" type="url" placeholder="Tempel link vt.tiktok.com" required><button>Ambil video</button></form>
+    <small id="vstat">Link dikirim ke layanan tikwm.com. Unduh hanya video milikmu atau yang diizinkan pemiliknya.</small>
+    <div id="vout"></div>
+  </details>
   <details open><summary>Kalkulator</summary>
     <form id="kform"><input id="kin" inputmode="decimal" placeholder="12,5 x (3+1)" autocomplete="off"><button>Hitung</button></form>
     <output id="kout"></output>
@@ -291,11 +296,6 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
   <details><summary>Timer</summary>
     <form id="tform"><input id="tmin" type="number" min="0.1" max="999" step="any" placeholder="Menit" required><button>Mulai</button><button type="button" id="tstop">Berhenti</button></form>
     <output id="tout">00:00</output>
-  </details>
-  <details><summary>API Playground</summary>
-    <form id="aform"><input id="aurl" value="/ai/alisia?text=Halo" spellcheck="false" aria-label="Path endpoint"><input id="akey" type="password" placeholder="API key kamu" autocomplete="off"><button>Kirim</button></form>
-    <small id="astat">Key tidak disimpan.</small>
-    <pre id="aout"></pre>
   </details>
 </div>
 <div id="friends" hidden>
@@ -1800,8 +1800,8 @@ body:has(#catur:not([hidden])) #bnav{display:none}
 #tools form{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 8px}
 #tools input,#tools textarea{flex:1;min-width:0;width:100%;font:inherit;background:#fff;color:#141414}
 #tools textarea{margin-top:12px;padding:10px;border:3px solid #141414;border-radius:6px}
+#tools a{display:block;margin-top:8px;font-weight:800;color:inherit}
 #tools output{display:block;font-size:32px;font-weight:900;overflow-wrap:anywhere}
-#tools pre{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
 #gotools::before{content:"\f0ad";background:#c9a7ff}
 [data-theme=dark] #tools{background:#121212;color:#f1f1f1}
 [data-theme=dark] #tools details{background:#202c33}
@@ -1809,6 +1809,22 @@ body:has(#catur:not([hidden])) #bnav{display:none}
 <script>
 (() => {
   const $ = id => document.getElementById(id);
+  $("vform").onsubmit = async e => {
+    e.preventDefault();
+    const out = $("vout"), stat = $("vstat");
+    out.textContent = ""; stat.textContent = "Mengambil video...";
+    try {
+      const r = await fetch("https://www.tikwm.com/api/?hd=1&url=" + encodeURIComponent($("vurl").value.trim()));
+      const j = await r.json();
+      const v = j.data?.hdplay || j.data?.play;
+      if (!v) throw new Error(j.msg || "video tidak ditemukan");
+      const a = document.createElement("a");
+      a.href = new URL(v, "https://www.tikwm.com").href;
+      a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Buka video tanpa watermark";
+      out.append(a);
+      stat.textContent = "Buka videonya, lalu pilih Unduh di menu pemutar.";
+    } catch (err) { stat.textContent = "Gagal: " + err.message + ". Cek link lalu coba lagi."; }
+  };
   $("kform").onsubmit = e => {
     e.preventDefault();
     const x = $("kin").value.replace(/,/g, ".").replace(/[x×]/gi, "*").replace(/[:÷]/g, "/");
@@ -1833,21 +1849,6 @@ body:has(#catur:not([hidden])) #bnav{display:none}
       if (!n) { stop(); $("tout").textContent = "Waktu habis!"; navigator.vibrate?.([300, 100, 300]); }
     };
     t = setInterval(tick, 250); tick();
-  };
-  $("aform").onsubmit = async e => {
-    e.preventDefault();
-    const start = performance.now();
-    $("astat").textContent = "Mengirim..."; $("aout").textContent = "";
-    try {
-      const u = new URL($("aurl").value, "https://api.dinz.biz.id");
-      if (u.origin !== "https://api.dinz.biz.id") throw new Error("Hanya endpoint api.dinz.biz.id");
-      if ($("akey").value) u.searchParams.set("apikey", $("akey").value.trim());
-      const r = await fetch(u), body = await r.text();
-      $("astat").textContent = "Status " + r.status + ", " + Math.round(performance.now() - start) + " ms";
-      try { $("aout").textContent = JSON.stringify(JSON.parse(body), null, 2); } catch { $("aout").textContent = body; }
-    } catch (err) {
-      $("astat").textContent = "Gagal: " + err.message + ". Cek koneksi; bisa juga server menolak akses dari browser (CORS).";
-    }
   };
 })();
 </script>
