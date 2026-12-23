@@ -295,12 +295,13 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
     <small id="biostat">Username dikirim ke layanan tikwm.com.</small>
     <div id="bioout"></div>
   </details>
-  <details><summary>Web Recovery Studio</summary>
+  <details><summary>Web Recovery Mobile</summary>
     <form id="clform"><input id="clurl" type="url" placeholder="https://contoh.com" required>
       <label style="width:100%"><input id="clok" type="checkbox" required style="flex:none;width:auto"> Saya pemilik website ini atau punya izin menyalinnya.</label>
       <button>Ambil HTML</button>
-      <button type="button" id="clview">Buka &amp; pratinjau</button><button type="button" id="clnote">Simpan URL sebagai catatan</button></form>
+      <button type="button" id="clscan">Scan aset</button><button type="button" id="clview">Buka &amp; pratinjau</button><button type="button" id="clnote">Simpan URL sebagai catatan</button></form>
     <small id="clstat">Hanya menyimpan HTML. Website yang tidak mengizinkan CORS tidak bisa diambil.</small>
+    <div id="clscanout"></div>
     <div id="clframe"></div>
     <p><b>Checklist pemulihan</b><br>1. Domain: amankan akun registrar dan DNS.<br>2. Hosting: cek deploy lama di Vercel.<br>3. File dan database: ambil versi lama dari GitHub dan backup Firebase.<br>4. Keamanan: ganti sandi, aktifkan 2FA, keluarkan sesi asing.</p>
     <form id="clfileform"><input id="clfile" type="file" accept=".html,.htm,text/html" required><button>Simpan salinan file</button></form>
@@ -2043,6 +2044,42 @@ body:has(#catur:not([hidden])) #bnav{display:none}
     if (!u) return;
     clSave("Catatan website\nURL: " + u + "\nDisimpan: " + new Date().toISOString() + "\nIni bukan salinan isi website.", "catatan-website.txt");
     $("clstat").textContent = "Catatan URL tersimpan.";
+  };
+  $("clscan").onclick = async () => {
+    const site = clUrl(), stat = $("clstat"), out = $("clscanout"), btn = $("clscan");
+    if (!site) return;
+    out.textContent = ""; stat.textContent = "Memindai halaman..."; btn.disabled = true;
+    try {
+      const r = await fetch(site, { credentials: "omit" });
+      if (!r.ok) throw new Error("status " + r.status);
+      const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+      const base = new URL(doc.querySelector("base[href]")?.getAttribute("href") || "", r.url || site).href;
+      const found = new Map();
+      const add = (value, type) => {
+        if (!value) return;
+        try { const u = new URL(value, base); if (/^https?:$/.test(u.protocol)) found.set(type + " " + u.href, type); } catch {}
+      };
+      add(r.url || site, "HTML");
+      for (const x of doc.querySelectorAll('link[rel~="stylesheet"]')) add(x.getAttribute("href"), "CSS");
+      for (const x of doc.querySelectorAll("script[src]")) add(x.getAttribute("src"), "JS");
+      for (const x of doc.querySelectorAll("img, source")) {
+        add(x.getAttribute("src"), "Gambar"); add(x.getAttribute("data-src"), "Gambar");
+        for (const part of (x.getAttribute("srcset") || "").split(/,\s+/)) add(part.trim().split(/\s+/)[0], "Gambar");
+      }
+      for (const x of doc.querySelectorAll('link[rel~="icon"]')) add(x.getAttribute("href"), "Gambar");
+      for (const x of doc.querySelectorAll('link[as="font"]')) add(x.getAttribute("href"), "Font");
+      const css = [...doc.querySelectorAll("style, [style]")].map(x => x.tagName === "STYLE" ? x.textContent : x.getAttribute("style")).join("\n");
+      for (const m of css.matchAll(/url\(\s*['"]?([^'")]+)/g)) add(m[1], /\.(woff2?|ttf|otf)/i.test(m[1]) ? "Font" : "Gambar");
+      const list = [...found.keys()], count = t => [...found.values()].filter(v => v === t).length;
+      const sum = document.createElement("p"), box = document.createElement("textarea"), save = document.createElement("button");
+      sum.textContent = ["HTML", "CSS", "JS", "Gambar", "Font"].map(t => t + ": " + count(t)).join(", ");
+      box.value = list.join("\n"); box.rows = 8; box.readOnly = true; box.setAttribute("aria-label", "Daftar aset");
+      save.type = "button"; save.textContent = "Download daftar aset (.txt)";
+      save.onclick = () => clSave("Website: " + site + "\n\n" + box.value + "\n\nIni daftar URL aset, bukan salinan file.", "daftar-aset.txt");
+      out.append(sum, box, save);
+      stat.textContent = "Scan selesai, " + list.length + " aset terdeteksi.";
+    } catch (err) { stat.textContent = "Gagal: " + err.message + ". Website itu mungkin tidak mengizinkan CORS."; }
+    finally { btn.disabled = false; }
   };
   $("clfileform").onsubmit = async e => {
     e.preventDefault();
