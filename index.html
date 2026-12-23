@@ -1970,7 +1970,7 @@ body:has(#catur:not([hidden])) #bnav{display:none}
     if (!name) { stat.textContent = "Isi @username atau link profil, contoh tiktok.com/@nama."; return; }
     stat.textContent = "Mengambil bio..."; btn.disabled = true;
     try {
-      const r = await fetch("https://www.tikwm.com/api/user/info?unique_id=" + encodeURIComponent("@" + name));
+      const r = await fetch("/api/tiktok-bio?username=" + encodeURIComponent(name));
       const j = await r.json();
       if (!j.data?.user) throw new Error(j.msg || "akun tidak ditemukan");
       const text = (j.data.user.signature || "").trim();
