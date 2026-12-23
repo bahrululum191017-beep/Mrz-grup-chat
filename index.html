@@ -1935,9 +1935,10 @@
 
     <div class="app-container">
         <!-- Header -->
-        <div class="app-header">
+        <div class="app-header" style="position:relative">
             <div class="brand"><h1 id="appTitle">MRZ React</h1></div>
             <div class="tagline" id="appTagline">Reaksi saluran otomatis</div>
+            <button id="mrzLogout" type="button" style="position:absolute;top:14px;right:14px;z-index:5;border:3px solid #141414;border-radius:10px;padding:8px 14px;font:700 13px 'Comic Neue',sans-serif;background:#fff;color:#141414;box-shadow:3px 3px 0 #141414;cursor:pointer">Keluar</button>
         </div>
 
         <!-- Area konten -->
@@ -4182,6 +4183,7 @@ window.updateToolsGate = updateToolsGate;
 onAuthStateChanged(auth, user => {
   loggedIn = !!user; updateToolsGate();
   if (!user) return;
+  document.getElementById('mrzLogout')?.addEventListener('click', () => signOut(getAuth(getApp())));
   try {
     const balik = sessionStorage.getItem('balik');
     sessionStorage.removeItem('balik');
@@ -4277,6 +4279,15 @@ document.getElementById('toolsLoginGate')?.addEventListener('click', e => {
 #toolsLoginGate #toolsRegisterBtn{background:transparent!important}
 #toolsLoginGate .cf-turnstile{margin:8px auto!important;min-height:65px}
 #toolsLoginGate #toolsLoginErr{color:#141414!important;margin:0!important}
+</style>
+<style>
+#toolsCatalog .tool-card{background:#fff!important;border:3px solid #141414!important;box-shadow:5px 5px 0 #141414!important;border-radius:16px!important}
+#toolsCatalog .tool-card::before{display:none!important}
+#toolsCatalog .tool-ico{border:3px solid #141414!important;box-shadow:3px 3px 0 #141414!important;color:#141414!important;background:#fff!important}
+#toolsCatalog .t-name{font-family:'Bangers',cursive!important;font-weight:400!important;letter-spacing:1px!important;font-size:clamp(20px,5.5vw,26px)!important}
+#toolsCatalog .t-desc{font-weight:700!important}
+#toolsCatalog .tool-arrow::after{content:"BUKA";font-family:'Bangers',cursive;letter-spacing:1px;background:var(--accent-color)!important;color:#fff!important;border:2.5px solid #141414!important;box-shadow:2px 2px 0 #141414!important}
+#appTitle{color:var(--accent-color)!important}
 </style>
 </body>
 </html>
