@@ -285,6 +285,16 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
     <small id="vstat">Link dikirim ke layanan tikwm.com. Unduh hanya video milikmu atau yang diizinkan pemiliknya.</small>
     <div id="vout"></div>
   </details>
+  <details><summary>Copy caption TikTok</summary>
+    <form id="capform"><input id="capurl" type="url" placeholder="Tempel link video TikTok" required><button>Ambil caption</button></form>
+    <small id="capstat">Link dikirim ke layanan tikwm.com.</small>
+    <div id="capout"></div>
+  </details>
+  <details><summary>Copy bio TikTok</summary>
+    <form id="bioform"><input id="biourl" type="text" placeholder="@username atau link profil" autocapitalize="none" required><button>Ambil bio</button></form>
+    <small id="biostat">Username dikirim ke layanan tikwm.com.</small>
+    <div id="bioout"></div>
+  </details>
   <details><summary>Spotify Play</summary>
     <form id="sform"><input id="sq" type="search" placeholder="Judul lagu" required><button>Putar</button></form>
     <small id="sstat">Memakai pemutar resmi Spotify.</small>
@@ -1926,6 +1936,58 @@ body:has(#catur:not([hidden])) #bnav{display:none}
       out.append(a);
       stat.textContent = "Buka videonya, lalu pilih Unduh di menu pemutar.";
     } catch (err) { stat.textContent = "Gagal: " + err.message + ". Cek link lalu coba lagi."; }
+  };
+  $("capform").onsubmit = async e => {
+    e.preventDefault();
+    const out = $("capout"), stat = $("capstat"), btn = e.target.querySelector("button");
+    out.textContent = ""; stat.textContent = "Mengambil caption..."; btn.disabled = true;
+    try {
+      const r = await fetch("https://www.tikwm.com/api/?url=" + encodeURIComponent($("capurl").value.trim()));
+      const j = await r.json();
+      if (!j.data) throw new Error(j.msg || "video tidak ditemukan");
+      const text = (j.data.title || "").trim();
+      if (!text) { stat.textContent = "Video ini tidak punya caption."; return; }
+      const box = document.createElement("textarea"), copy = document.createElement("button");
+      box.value = text; box.rows = 6; box.readOnly = true; box.setAttribute("aria-label", "Caption video");
+      copy.type = "button"; copy.textContent = "Salin caption";
+      copy.onclick = async () => {
+        let ok = true;
+        try { await navigator.clipboard.writeText(text); }
+        catch { box.select(); ok = document.execCommand("copy"); }
+        stat.textContent = ok ? "Caption tersalin." : "Gagal menyalin. Tekan lama teksnya lalu pilih Salin.";
+      };
+      out.append(box, copy);
+      stat.textContent = "Caption ditemukan.";
+    } catch (err) { stat.textContent = "Gagal: " + err.message + ". Cek link lalu coba lagi."; }
+    finally { btn.disabled = false; }
+  };
+  $("bioform").onsubmit = async e => {
+    e.preventDefault();
+    const out = $("bioout"), stat = $("biostat"), btn = e.target.querySelector("button");
+    const raw = $("biourl").value.trim();
+    const name = (raw.match(/tiktok\.com\/@([\w.]+)/i) || raw.match(/^@?([\w.]+)$/) || [])[1];
+    out.textContent = "";
+    if (!name) { stat.textContent = "Isi @username atau link profil, contoh tiktok.com/@nama."; return; }
+    stat.textContent = "Mengambil bio..."; btn.disabled = true;
+    try {
+      const r = await fetch("https://www.tikwm.com/api/user/info?unique_id=" + encodeURIComponent("@" + name));
+      const j = await r.json();
+      if (!j.data?.user) throw new Error(j.msg || "akun tidak ditemukan");
+      const text = (j.data.user.signature || "").trim();
+      if (!text) { stat.textContent = "Akun ini tidak punya bio."; return; }
+      const box = document.createElement("textarea"), copy = document.createElement("button");
+      box.value = text; box.rows = 5; box.readOnly = true; box.setAttribute("aria-label", "Bio akun");
+      copy.type = "button"; copy.textContent = "Salin bio";
+      copy.onclick = async () => {
+        let ok = true;
+        try { await navigator.clipboard.writeText(text); }
+        catch { box.select(); ok = document.execCommand("copy"); }
+        stat.textContent = ok ? "Bio tersalin." : "Gagal menyalin. Tekan lama teksnya lalu pilih Salin.";
+      };
+      out.append(box, copy);
+      stat.textContent = "Bio @" + name + " ditemukan.";
+    } catch (err) { stat.textContent = "Gagal: " + err.message + ". Cek username lalu coba lagi."; }
+    finally { btn.disabled = false; }
   };
   $("pform").onsubmit = e => {
     e.preventDefault();
