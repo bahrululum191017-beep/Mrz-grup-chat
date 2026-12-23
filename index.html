@@ -285,11 +285,6 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
     <small id="vstat">Link dikirim ke layanan tikwm.com. Unduh hanya video milikmu atau yang diizinkan pemiliknya.</small>
     <div id="vout"></div>
   </details>
-  <details><summary>Cari lagu</summary>
-    <form id="mform"><input id="mq" type="search" placeholder="Judul atau penyanyi" required><button>Cari</button></form>
-    <small id="mstat">Pratinjau lagu dari iTunes.</small>
-    <div id="mout"></div>
-  </details>
   <details><summary>Spotify Play</summary>
     <form id="sform"><input id="sq" type="search" placeholder="Judul lagu" required><button>Putar</button></form>
     <small id="sstat">Memakai pemutar resmi Spotify.</small>
@@ -340,6 +335,43 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
   <details><summary>Timer</summary>
     <form id="tform"><input id="tmin" type="number" min="0.1" max="999" step="any" placeholder="Menit" required><button>Mulai</button><button type="button" id="tstop">Berhenti</button></form>
     <output id="tout">00:00</output>
+  </details>
+  <h2>Canva</h2>
+  <details><summary>FF fake squad</summary>
+    <form id="cv4"><input name="nickname1" placeholder="Nickname 1" maxlength="30" required><input name="nickname2" placeholder="Nickname 2" maxlength="30" required><input name="nickname3" placeholder="Nickname 3" maxlength="30" required><input name="nickname4" placeholder="Nickname 4" maxlength="30" required><button>Buat gambar</button></form>
+    <small></small>
+    <div></div>
+  </details>
+  <details><summary>FF fake solo</summary>
+    <form id="cv1"><input name="usn" placeholder="Nickname" maxlength="30" required><button>Buat gambar</button></form>
+    <small></small>
+    <div></div>
+  </details>
+  <details><summary>Drake meme</summary>
+    <form id="cvd"><input name="text1" placeholder="Teks atas" maxlength="30" required><input name="text2" placeholder="Teks bawah" maxlength="30" required><button>Buat gambar</button></form>
+    <small></small>
+    <div></div>
+  </details>
+  <h2>Islam</h2>
+  <details id="isd"><summary>Doa harian</summary>
+    <form><input type="search" id="dq" placeholder="Cari doa, mis. makan"></form>
+    <small></small>
+    <div></div>
+  </details>
+  <details id="isj"><summary>Jadwal sholat</summary>
+    <form id="jform"><select id="jp" aria-label="Provinsi" required></select><select id="jk" aria-label="Kabupaten atau kota" required></select><button>Lihat hari ini</button></form>
+    <small></small>
+    <div></div>
+  </details>
+  <details id="isq"><summary>Al-Qur'an</summary>
+    <form id="qform"><input id="qs" type="number" min="1" max="114" placeholder="Surah" required><input id="qa" type="number" min="1" max="286" placeholder="Ayat" required><button>Baca</button></form>
+    <small></small>
+    <div></div>
+  </details>
+  <details id="isr"><summary>Murottal satu surah</summary>
+    <form id="rform"><input id="rs" type="number" min="1" max="114" placeholder="Nomor surah" required><button>Muat</button></form>
+    <small></small>
+    <div></div>
   </details>
 </div>
 <div id="friends" hidden>
@@ -1847,8 +1879,10 @@ body:has(#catur:not([hidden])) #bnav{display:none}
 #tools a{display:block;margin-top:8px;font-weight:800;color:inherit}
 #tools select{font:inherit;padding:8px;border:3px solid #141414;border-radius:6px}
 #tools pre{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
-#tools audio{width:100%}
 #tools iframe{width:100%;border:0;margin-top:8px}
+#tools img{width:100%;margin-top:8px;border-radius:8px}
+#tools .arab{direction:rtl;font-size:26px;line-height:2;margin-top:8px}
+#tools audio{width:100%;margin-top:8px}
 #tools output{display:block;font-size:32px;font-weight:900;overflow-wrap:anywhere}
 #gotools::before{content:"\f0ad";background:#c9a7ff}
 [data-theme=dark] #tools{background:#121212;color:#f1f1f1}
@@ -1897,23 +1931,6 @@ body:has(#catur:not([hidden])) #bnav{display:none}
       $("astat").textContent = "Status " + r.status + ", " + Math.round(performance.now() - start) + " ms";
       try { $("aout").textContent = JSON.stringify(JSON.parse(body), null, 2); } catch { $("aout").textContent = body; }
     } catch (err) { $("astat").textContent = "Gagal: " + err.message + ". Bisa juga server menolak akses dari browser (CORS)."; }
-  };
-  $("mform").onsubmit = async e => {
-    e.preventDefault();
-    const out = $("mout"), stat = $("mstat");
-    out.textContent = ""; stat.textContent = "Mencari...";
-    try {
-      const r = await fetch("https://itunes.apple.com/search?media=music&entity=song&country=ID&limit=8&term=" + encodeURIComponent($("mq").value.trim()));
-      if (!r.ok) throw new Error("status " + r.status);
-      const list = (await r.json()).results;
-      for (const x of list) {
-        const t = document.createElement("p"), a = document.createElement("audio");
-        t.textContent = x.trackName + " - " + x.artistName;
-        a.controls = true; a.preload = "none"; a.src = x.previewUrl || "";
-        out.append(t, a);
-      }
-      stat.textContent = list.length ? "Yang diputar hanya cuplikan lagu." : "Lagu tidak ditemukan. Coba kata lain.";
-    } catch (err) { stat.textContent = "Gagal: " + err.message + ". Cek koneksi lalu coba lagi."; }
   };
   const player = (box, src, h) => {
     const f = document.createElement("iframe");
@@ -1972,6 +1989,95 @@ body:has(#catur:not([hidden])) #bnav{display:none}
     if (!id) { $("ytstat").textContent = "Link harus link playlist YouTube (ada list=)."; return; }
     player($("ytout"), "https://www.youtube.com/embed/videoseries?list=" + encodeURIComponent(id), 220);
     $("ytstat").textContent = "Memakai pemutar resmi YouTube.";
+  };
+  const canva = (id, path) => $(id).onsubmit = e => {
+    e.preventDefault();
+    const form = e.target, stat = form.nextElementSibling, out = stat.nextElementSibling;
+    const src = "https://api.nexadev.my.id" + path + "?" + new URLSearchParams(new FormData(form));
+    const img = new Image(), a = document.createElement("a");
+    img.alt = "Hasil gambar"; a.href = src; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Buka untuk menyimpan";
+    stat.textContent = "Membuat gambar..."; out.textContent = "";
+    img.onload = () => { stat.textContent = "Selesai."; out.append(img, a); };
+    img.onerror = () => { stat.textContent = "Gagal membuat gambar. Coba lagi sebentar."; };
+    img.src = src;
+  };
+  canva("cv4", "/api/fakeff4/");
+  canva("cv1", "/fakeff");
+  canva("cvd", "/drakmeme");
+  const api = async path => {
+    const r = await fetch("https://api.nexadev.my.id" + path);
+    if (!r.ok) throw new Error("status " + r.status);
+    return r.json();
+  };
+  const parts = id => [$(id).querySelector("small"), $(id).querySelector(":scope > div")];
+  const line = (box, text, cls) => { const p = document.createElement("p"); p.textContent = text; if (cls) p.className = cls; box.append(p); };
+  const run = async (id, fn) => {
+    const [stat, out] = parts(id);
+    stat.textContent = "Memuat..."; out.textContent = "";
+    try { await fn(out, stat); if (stat.textContent === "Memuat...") stat.textContent = ""; }
+    catch (err) { stat.textContent = "Gagal: " + err.message + ". Coba lagi."; }
+  };
+  let doa;
+  const showDoa = () => run("isd", async out => {
+    doa ||= (await api("/api/doa/")).data;
+    const q = $("dq").value.toLowerCase();
+    for (const d of doa.filter(x => x.judul.toLowerCase().includes(q))) {
+      const box = document.createElement("details"), head = document.createElement("summary");
+      head.textContent = d.judul; box.append(head);
+      line(box, d.arab, "arab"); line(box, d.latin); line(box, d.terjemahan); line(box, d.sumber);
+      out.append(box);
+    }
+    if (!out.children.length) line(out, "Doa tidak ditemukan.");
+  });
+  $("isd").ontoggle = () => { if ($("isd").open && !doa) showDoa(); };
+  $("dq").oninput = () => { if (doa) showDoa(); };
+  $("dq").form.onsubmit = e => { e.preventDefault(); showDoa(); };
+  const fill = (el, list, label) => el.replaceChildren(new Option(label, ""), ...list.map(x => new Option(x)));
+  $("isj").ontoggle = () => {
+    if ($("isj").open && !$("jp").options.length) run("isj", async () => fill($("jp"), (await api("/jadwalsholat/provinsi")).data, "Pilih provinsi"));
+  };
+  $("jp").onchange = () => run("isj", async () => fill($("jk"), (await api("/jadwalsholat/kabkota?provinsi=" + encodeURIComponent($("jp").value))).data, "Pilih kabupaten/kota"));
+  const find = o => {
+    if (Array.isArray(o) && o[0]?.subuh) return o;
+    if (o && typeof o === "object") for (const v of Object.values(o)) { const f = find(v); if (f) return f; }
+  };
+  $("jform").onsubmit = e => {
+    e.preventDefault();
+    run("isj", async (out, stat) => {
+      const now = new Date(), pad = n => String(n).padStart(2, "0");
+      const today = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+      const list = find(await api("/jadwalsholat/jadwal?" + new URLSearchParams({ provinsi: $("jp").value, kabkota: $("jk").value, bulan: now.getMonth() + 1, tahun: now.getFullYear() })));
+      if (!list) throw new Error("jadwal tidak ditemukan");
+      const row = list.find(x => String(x.tanggal_lengkap || x.tanggal) === today) || list.find(x => Number(x.tanggal) === now.getDate());
+      if (!row) throw new Error("jadwal hari ini tidak ada");
+      for (const k of ["imsak", "subuh", "terbit", "dhuha", "dzuhur", "ashar", "maghrib", "isya"]) if (row[k]) line(out, k[0].toUpperCase() + k.slice(1) + ": " + row[k]);
+      stat.textContent = "Jadwal " + $("jk").value + ", " + today;
+    });
+  };
+  $("qform").onsubmit = e => {
+    e.preventDefault();
+    run("isq", async (out, stat) => {
+      const j = await api("/api/quran/?surah=" + $("qs").value + "&ayat=" + $("qa").value);
+      const d = j.data?.[0];
+      if (!d) throw new Error("ayat tidak ditemukan");
+      stat.textContent = j.surah.nama + " ayat " + d.ayat;
+      line(out, d.arab, "arab"); line(out, d.latin); line(out, d.indonesia);
+    });
+  };
+  $("rform").onsubmit = e => {
+    e.preventDefault();
+    run("isr", async (out, stat) => {
+      const n = $("rs").value;
+      const d = (await api("/api/quranaudio/?surah=" + n + "&surat=" + n + "&mode=full")).data;
+      if (!d?.audioFull?.length) throw new Error("audio tidak ditemukan");
+      const pick = document.createElement("select"), a = document.createElement("audio");
+      pick.setAttribute("aria-label", "Qari");
+      pick.append(...d.audioFull.map(x => new Option(x.qari, x.url)));
+      a.controls = true; a.preload = "none"; a.src = pick.value;
+      pick.onchange = () => a.src = pick.value;
+      stat.textContent = d.namaLatin;
+      out.append(pick, a);
+    });
   };
   $("kform").onsubmit = e => {
     e.preventDefault();
