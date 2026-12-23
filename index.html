@@ -438,7 +438,7 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, addDoc, query, orderBy, limitToLast, onSnapshot, serverTimestamp, doc, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, addDoc, query, orderBy, limitToLast, onSnapshot, serverTimestamp, doc, updateDoc, deleteField, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // GANTI dengan konfigurasi dari Firebase Console Anda
 const firebaseConfig = {
@@ -575,6 +575,16 @@ function hold(el, id, name, text) {
       };
       return b;
     }));
+    if (room === "messages" && !$("admin").hidden) {
+      const del = document.createElement("button");
+      del.textContent = "🗑"; del.setAttribute("aria-label", "Hapus pesan");
+      del.onclick = () => {
+        $("emoji").hidden = true;
+        if (confirm("Hapus pesan ini untuk semua orang?"))
+          deleteDoc(doc(db, "messages", id)).catch(() => alert("Gagal. Publikasikan Rules Firebase yang baru."));
+      };
+      $("emoji").append(del);
+    }
     $("emoji").hidden = false;
   };
   el.onpointerdown = e => { if (!e.target.closest("button, .has")) timer = setTimeout(open, 500); };
@@ -2153,6 +2163,44 @@ body:has(#catur:not([hidden])) #bnav{display:none}
   document.getElementById("gotools").addEventListener("click", () => show("All"));
   show("All");
 })();
+</script>
+<script type="module">
+import { getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const auth = getAuth(getApp()), db = getFirestore(getApp()), $ = id => document.getElementById(id);
+const toast = document.createElement("button");
+toast.type = "button"; toast.hidden = true;
+toast.style.cssText = "position:fixed;top:12px;left:12px;right:12px;max-width:600px;margin:auto;z-index:30;background:#fff;color:#141414;text-align:left";
+document.body.append(toast);
+let stops = [], timer;
+function notify(uid, name, m) {
+  if (!document.hidden && $("home").hidden && $("room").textContent === "Pribadi: " + name) return;
+  const text = name + ": " + (m.text ? m.text.slice(0, 60) : "mengirim media");
+  toast.textContent = text; toast.hidden = false;
+  toast.onclick = () => { toast.hidden = true; for (const id of ["account", "game", "tools"]) $(id).hidden = true; window.openDM(uid, name); };
+  clearTimeout(timer); timer = setTimeout(() => toast.hidden = true, 6000);
+  navigator.vibrate?.(200);
+  if (document.hidden && window.Notification?.permission === "granted") { try { new Notification("Pesan pribadi baru", { body: text }); } catch {} }
+}
+onAuthStateChanged(auth, user => {
+  stops.forEach(f => f()); stops = []; toast.hidden = true;
+  if (!user) return;
+  const seen = new Set();
+  stops.push(onSnapshot(collection(db, "users"), snap => {
+    for (const d of snap.docs) {
+      if (d.id === user.uid || seen.has(d.id)) continue;
+      seen.add(d.id);
+      let first = true;
+      const q = query(collection(db, "dms", [user.uid, d.id].sort().join("_"), "messages"), orderBy("createdAt", "desc"), limit(1));
+      stops.push(onSnapshot(q, s => {
+        if (!first) for (const c of s.docChanges()) if (c.type === "added" && c.doc.data().uid !== user.uid) notify(d.id, d.data().name, c.doc.data());
+        if (!s.metadata.fromCache) first = false;
+      }, () => {}));
+    }
+  }, () => {}));
+});
+document.addEventListener("click", () => { if (window.Notification?.permission === "default") Notification.requestPermission(); }, { once: true });
 </script>
 </body>
 </html>
