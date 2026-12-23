@@ -385,6 +385,51 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
     <output id="tout">00:00</output>
   </details>
   <h2>Canva</h2>
+  <details><summary>Stalker TikTok</summary>
+    <form id="ttsform"><input id="ttsuser" placeholder="Username TikTok" required><button>Cari akun</button></form>
+    <small id="ttsstat">Memakai akses API berbayar milikmu di api-cloud.my.id.</small>
+    <div id="ttsout"></div>
+  </details>
+  <details><summary>Repost TikTok</summary>
+    <form id="ttrform"><input id="ttruser" placeholder="Username TikTok" required><button>Cari repost</button></form>
+    <small id="ttrstat">Memakai akses API berbayar milikmu di api-cloud.my.id.</small>
+    <div id="ttrout"></div>
+  </details>
+  <details><summary>Buat Brat (gambar)</summary>
+    <form id="bratform"><input id="brattxt" maxlength="300" placeholder="Teks brat" required><button>Buat gambar</button></form>
+    <small id="bratstat">Memakai akses API berbayar milikmu di api-cloud.my.id.</small>
+    <div id="bratout"></div>
+  </details>
+  <details><summary>Buat Brat video</summary>
+    <form id="bratvform"><input id="bratvtxt" maxlength="300" placeholder="Teks brat video" required><select id="bratvtheme"><option value="black">Hitam</option><option value="white">Putih</option></select><button>Buat video</button></form>
+    <small id="bratvstat">Memakai akses API berbayar milikmu di api-cloud.my.id.</small>
+    <div id="bratvout"></div>
+  </details>
+  <details><summary>Meme Ketagihan</summary>
+    <form id="ketform"><input id="kettitle" maxlength="300" placeholder="Judul meme" required><input id="ketdesc" maxlength="300" placeholder="Deskripsi (opsional)"><button>Buat meme</button></form>
+    <small id="ketstat">Memakai akses API berbayar milikmu di api-cloud.my.id.</small>
+    <div id="ketout"></div>
+  </details>
+  <details><summary>Cek plat kendaraan</summary>
+    <form id="platform"><input id="platno" maxlength="15" placeholder="Nomor plat, contoh B1234XYZ" required><button>Cek plat</button></form>
+    <small id="platstat">Memakai akses API berbayar milikmu di api-cloud.my.id.</small>
+    <div id="platout"></div>
+  </details>
+  <details><summary>Fake chat FF solo</summary>
+    <form id="ffsform"><input id="ffsname" maxlength="40" placeholder="Nama" required><button>Buat gambar</button></form>
+    <small id="ffsstat">Memakai akses API berbayar milikmu di api-cloud.my.id.</small>
+    <div id="ffsout"></div>
+  </details>
+  <details><summary>Fake chat FF duo</summary>
+    <form id="ffdform"><input id="ffd1" maxlength="40" placeholder="Nama 1" required><input id="ffd2" maxlength="40" placeholder="Nama 2" required><button>Buat gambar</button></form>
+    <small id="ffdstat">Memakai akses API berbayar milikmu di api-cloud.my.id.</small>
+    <div id="ffdout"></div>
+  </details>
+  <details><summary>Skip link (bypass)</summary>
+    <form id="skipform"><input id="skipurl" type="url" placeholder="Link yang ingin dilewati" required><button>Proses</button></form>
+    <small id="skipstat">Memakai akses API berbayar milikmu di api-cloud.my.id.</small>
+    <div id="skipout"></div>
+  </details>
   <details><summary>Stalker ML</summary>
     <form id="mlform"><input id="mlid" inputmode="numeric" pattern="[0-9]+" placeholder="User ID" required><input id="mlzone" inputmode="numeric" pattern="[0-9]+" placeholder="Zone ID" required><button>Cek</button></form>
     <small id="mlstat">Data dikirim ke api.nexadev.my.id.</small>
@@ -1953,11 +1998,13 @@ body:has(#catur:not([hidden])) #bnav{display:none}
 })();
 </script>
 <style>
-#tools{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:16px 16px 120px;background:#fff8dc;color:#141414;font-family:system-ui,sans-serif}
+#tools{position:fixed;inset:0;z-index:5;overflow-y:auto;padding:16px 16px 120px;background:#fff3e8;color:#2b1b12;font-family:system-ui,sans-serif}
+#tools h2{font-size:22px;color:#e8303a}
 #tools>*,#tools section>*{max-width:420px;margin:0 auto 12px}
-#tools details{border:2px solid #141414;border-radius:10px;background:#fff;padding:12px}
-#tools summary{font-weight:800;font-size:18px;cursor:pointer}
+#tools details{border:1px solid #e8303a55;border-radius:10px;background:#fff;padding:12px}
+#tools summary{font-weight:800;font-size:18px;cursor:pointer;color:#2b1b12}
 #tools form{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 8px}
+#tools form button{background:#e8303a;color:#fff;font-weight:800;border-radius:8px;padding:10px 16px}
 #tools input,#tools textarea{flex:1;min-width:0;width:100%;font:inherit;background:#fff;color:#141414}
 #tools textarea{margin-top:12px;padding:10px;border:3px solid #141414;border-radius:6px}
 #tools a{display:block;margin-top:8px;font-weight:800;color:inherit}
@@ -2248,6 +2295,127 @@ body:has(#catur:not([hidden])) #bnav{display:none}
   alat("fb", () => "/api/fb?url=" + q("fburl"));
   alat("ra", () => "/api/random/anime");
   alat("ml", () => "/api/ml?id=" + q("mlid") + "&zone=" + q("mlzone"));
+  const jayKey = "jay_akuakulagiWqQ12384AS";
+  const jayGet = async (base, params) => {
+    const u = new URL(base);
+    for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+    u.searchParams.set("apikey", jayKey);
+    const r = await fetch(u.toString(), { headers: { Accept: "application/json" } });
+    const j = await r.json().catch(() => null);
+    if (!j || j.status === false || j.success === false || !r.ok) throw new Error((j && (j.message || j.msg)) || "status " + r.status);
+    return j;
+  };
+  const jayMedia = async (base, params, accept) => {
+    const u = new URL(base);
+    for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+    u.searchParams.set("apikey", jayKey);
+    const r = await fetch(u.toString(), { headers: { Accept: accept } });
+    if (!r.ok) throw new Error("status " + r.status);
+    const type = (r.headers.get("content-type") || "").toLowerCase();
+    if (type.includes(accept.split("/")[0])) return URL.createObjectURL(await r.blob());
+    const j = await r.json();
+    if (j.status === false || j.success === false) throw new Error(j.message || j.msg || "gagal");
+    const cari = v => typeof v === "string" ? (/^https?:\/\//.test(v) ? v : "") : Object.values(v || {}).map(cari).find(Boolean) || "";
+    const link = cari(j.result ?? j.data ?? j);
+    if (!link) throw new Error("hasil tidak ditemukan");
+    return link;
+  };
+  $("ttsform").onsubmit = async e => {
+    e.preventDefault();
+    const out = $("ttsout"), stat = $("ttsstat"), btn = e.target.querySelector("button");
+    out.textContent = ""; stat.textContent = "Mencari akun..."; btn.disabled = true;
+    try { tampil(out, await jayGet("https://api-cloud.my.id/stalk/tiktok", { username: $("ttsuser").value.trim().replace(/^@/, "") })); stat.textContent = "Ditemukan."; }
+    catch (err) { stat.textContent = "Gagal: " + err.message; }
+    finally { btn.disabled = false; }
+  };
+  $("ttrform").onsubmit = async e => {
+    e.preventDefault();
+    const out = $("ttrout"), stat = $("ttrstat"), btn = e.target.querySelector("button");
+    out.textContent = ""; stat.textContent = "Mencari repost..."; btn.disabled = true;
+    try { tampil(out, await jayGet("https://api-cloud.my.id/stalk/tiktokreposts", { username: $("ttruser").value.trim().replace(/^@/, "") })); stat.textContent = "Ditemukan."; }
+    catch (err) { stat.textContent = "Gagal: " + err.message + " (repost tidak ada atau akun privat)"; }
+    finally { btn.disabled = false; }
+  };
+  const jayVideoCard = (out, src) => {
+    const v = document.createElement("video"), a = document.createElement("a");
+    v.src = src; v.controls = true; v.style.width = "100%";
+    a.href = src; a.download = "hasil.mp4"; a.textContent = "Unduh video";
+    out.append(v, a);
+  };
+  const jayImageCard = (out, src) => {
+    const img = document.createElement("img"), a = document.createElement("a");
+    img.src = src; a.href = src; a.download = "hasil.png"; a.textContent = "Unduh gambar";
+    out.append(img, a);
+  };
+  $("bratform").onsubmit = async e => {
+    e.preventDefault();
+    const out = $("bratout"), stat = $("bratstat"), btn = e.target.querySelector("button");
+    out.textContent = ""; stat.textContent = "Membuat gambar..."; btn.disabled = true;
+    try { jayImageCard(out, await jayMedia("https://api-cloud.my.id/maker/brat2", { text: $("brattxt").value.trim() }, "image/*")); stat.textContent = "Selesai."; }
+    catch (err) { stat.textContent = "Gagal: " + err.message; }
+    finally { btn.disabled = false; }
+  };
+  $("bratvform").onsubmit = async e => {
+    e.preventDefault();
+    const out = $("bratvout"), stat = $("bratvstat"), btn = e.target.querySelector("button");
+    out.textContent = ""; stat.textContent = "Membuat video..."; btn.disabled = true;
+    try { jayVideoCard(out, await jayMedia("https://api-cloud.my.id/maker/bratvideov2", { text: $("bratvtxt").value.trim(), theme: $("bratvtheme").value }, "video/*")); stat.textContent = "Selesai."; }
+    catch (err) { stat.textContent = "Gagal: " + err.message; }
+    finally { btn.disabled = false; }
+  };
+  $("ketform").onsubmit = async e => {
+    e.preventDefault();
+    const out = $("ketout"), stat = $("ketstat"), btn = e.target.querySelector("button");
+    out.textContent = ""; stat.textContent = "Membuat meme..."; btn.disabled = true;
+    try {
+      const d = $("ketdesc").value.trim(), params = { title: $("kettitle").value.trim(), Format: "png" };
+      if (d) params.description = d;
+      jayImageCard(out, await jayMedia("https://api-cloud.my.id/maker/ketagihan", params, "image/*"));
+      stat.textContent = "Selesai.";
+    } catch (err) { stat.textContent = "Gagal: " + err.message; }
+    finally { btn.disabled = false; }
+  };
+  $("platform").onsubmit = async e => {
+    e.preventDefault();
+    const out = $("platout"), stat = $("platstat"), btn = e.target.querySelector("button");
+    out.textContent = ""; stat.textContent = "Mengecek plat..."; btn.disabled = true;
+    try { tampil(out, await jayGet("https://api-cloud.my.id/tools/cekplat", { plat: $("platno").value.trim().toUpperCase().replace(/\s+/g, "") })); stat.textContent = "Selesai."; }
+    catch (err) { stat.textContent = "Gagal: " + err.message; }
+    finally { btn.disabled = false; }
+  };
+  $("ffsform").onsubmit = async e => {
+    e.preventDefault();
+    const out = $("ffsout"), stat = $("ffsstat"), btn = e.target.querySelector("button");
+    out.textContent = ""; stat.textContent = "Membuat gambar..."; btn.disabled = true;
+    try { jayImageCard(out, await jayMedia("https://api-cloud.my.id/maker/fakeff", { name: $("ffsname").value.trim() }, "image/*")); stat.textContent = "Selesai."; }
+    catch (err) { stat.textContent = "Gagal: " + err.message; }
+    finally { btn.disabled = false; }
+  };
+  $("ffdform").onsubmit = async e => {
+    e.preventDefault();
+    const out = $("ffdout"), stat = $("ffdstat"), btn = e.target.querySelector("button");
+    out.textContent = ""; stat.textContent = "Membuat gambar..."; btn.disabled = true;
+    try { jayImageCard(out, await jayMedia("https://api-cloud.my.id/maker/fakeffduo", { name1: $("ffd1").value.trim(), name2: $("ffd2").value.trim() }, "image/*")); stat.textContent = "Selesai."; }
+    catch (err) { stat.textContent = "Gagal: " + err.message; }
+    finally { btn.disabled = false; }
+  };
+  $("skipform").onsubmit = async e => {
+    e.preventDefault();
+    const out = $("skipout"), stat = $("skipstat"), btn = e.target.querySelector("button");
+    out.textContent = ""; stat.textContent = "Memproses link..."; btn.disabled = true;
+    try {
+      const j = await jayGet("https://api-cloud.my.id/bypass/skiplink", { url: $("skipurl").value.trim() });
+      const cari = v => typeof v === "string" ? (/^https?:\/\//.test(v) ? v : "") : Object.values(v || {}).map(cari).find(Boolean) || "";
+      const link = cari(j.result ?? j.data ?? j);
+      if (!link) throw new Error("hasil tidak ditemukan");
+      const a = document.createElement("a");
+      a.href = link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Buka hasil";
+      out.append(a);
+      stat.textContent = "Selesai.";
+    } catch (err) { stat.textContent = "Gagal: " + err.message; }
+    finally { btn.disabled = false; }
+  };
+
   alat("ff", () => "/api/ff?id=" + q("ffid"));
   $("qrform").onsubmit = async e => {
     e.preventDefault();
@@ -2494,8 +2662,8 @@ body:has(#catur:not([hidden])) #bnav{display:none}
 </script>
 <style>
 #tools .kat{display:flex;flex-wrap:wrap;gap:8px}
-#tools .kat button{flex:1;padding:8px 10px;background:#fff;color:#141414}
-#tools .kat button[aria-pressed="true"]{background:#141414;color:#fff}
+#tools .kat button{flex:1;padding:8px 10px;background:#fff;color:#2b1b12;border-radius:8px;font-weight:700}
+#tools .kat button[aria-pressed="true"]{background:#e8303a;color:#fff}
 #bnav #gotools{transform:translateY(-16px);font-weight:900}
 #bnav #gotools::before{width:62px;height:56px;font-size:28px;border-radius:50%;background:#ffd93b;box-shadow:0 0 0 4px #fff,0 0 0 7px #e8303a}
 #bnav #gotools.aktif{background:none;color:#e8303a}
