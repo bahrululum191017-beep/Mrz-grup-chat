@@ -329,13 +329,13 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
     <div id="ytout"></div>
   </details>
   <details><summary>HD gambar</summary>
-    <form id="hdform"><input id="hdurl" type="url" placeholder="Link gambar (https://...)" required><button>Perjelas</button></form>
-    <small id="hdstat">Link gambar dikirim ke api.nexadev.my.id.</small>
+    <form id="hdform"><input id="hdfile" type="file" accept="image/*" aria-label="Pilih foto dari galeri" required><button>Perjelas</button></form>
+    <small id="hdstat">Foto diunggah sementara ke tmpfiles.org lalu diproses api.nexadev.my.id. Jangan pilih foto pribadi.</small>
     <div id="hdout"></div>
   </details>
   <details><summary>Wink</summary>
-    <form id="wkform"><input id="wkurl" type="url" placeholder="Link gambar (https://...)" required><button>Proses</button></form>
-    <small id="wkstat">Link gambar dikirim ke api.nexadev.my.id.</small>
+    <form id="wkform"><input id="wkfile" type="file" accept="image/*" aria-label="Pilih foto dari galeri" required><button>Proses</button></form>
+    <small id="wkstat">Foto diunggah sementara ke tmpfiles.org lalu diproses api.nexadev.my.id. Jangan pilih foto pribadi.</small>
     <div id="wkout"></div>
   </details>
   <details><summary>Cari preset</summary>
@@ -2194,12 +2194,25 @@ body:has(#catur:not([hidden])) #bnav{display:none}
     player($("apout"), u.href, 175);
     $("apstat").textContent = "Memakai pemutar resmi Apple Music.";
   };
+  const uploadFoto = async file => {
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, 2000 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.9));
+    const r = await fetch("/api/upload", { method: "POST", headers: { "content-type": "application/octet-stream" }, body: blob });
+    const j = await r.json();
+    if (!j.url) throw new Error(j.msg || "upload gagal");
+    return j.url;
+  };
   const nexa = (id, path, param) => $(id + "form").onsubmit = async e => {
     e.preventDefault();
     const out = $(id + "out"), stat = $(id + "stat");
     out.textContent = ""; stat.textContent = "Memproses, tunggu sebentar...";
     try {
-      const r = await fetch("https://api.nexadev.my.id" + path + "?" + param + "=" + encodeURIComponent($(id + "url").value.trim()));
+      const r = await fetch("https://api.nexadev.my.id" + path + "?" + param + "=" + encodeURIComponent($(id + "file") ? await uploadFoto($(id + "file").files[0]) : $(id + "url").value.trim()));
       if (!r.ok) throw new Error("status " + r.status);
       let link;
       if ((r.headers.get("content-type") || "").startsWith("image/")) link = URL.createObjectURL(await r.blob());
@@ -2212,7 +2225,7 @@ body:has(#catur:not([hidden])) #bnav{display:none}
       a.href = link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Buka hasil";
       out.append(a);
       stat.textContent = "Selesai.";
-    } catch (err) { stat.textContent = "Gagal: " + err.message + ". Cek link lalu coba lagi."; }
+    } catch (err) { stat.textContent = "Gagal: " + err.message + ". " + ($(id + "file") ? "Coba lagi atau pilih foto lain." : "Cek link lalu coba lagi."); }
   };
   nexa("cc", "/api/capcut/", "url");
   nexa("hd", "/tools/hd/", "image");
