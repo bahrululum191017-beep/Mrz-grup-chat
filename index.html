@@ -330,12 +330,12 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
   </details>
   <details><summary>HD gambar</summary>
     <form id="hdform"><input id="hdfile" type="file" accept="image/*" aria-label="Pilih foto dari galeri" required><button>Perjelas</button></form>
-    <small id="hdstat">Foto diunggah sementara ke tmpfiles.org lalu diproses api.nexadev.my.id. Jangan pilih foto pribadi.</small>
+    <small id="hdstat">Foto diunggah sementara ke litterbox.catbox.moe atau uguu.se lalu diproses api.nexadev.my.id. Jangan pilih foto pribadi.</small>
     <div id="hdout"></div>
   </details>
   <details><summary>Wink</summary>
     <form id="wkform"><input id="wkfile" type="file" accept="image/*" aria-label="Pilih foto dari galeri" required><button>Proses</button></form>
-    <small id="wkstat">Foto diunggah sementara ke tmpfiles.org lalu diproses api.nexadev.my.id. Jangan pilih foto pribadi.</small>
+    <small id="wkstat">Foto diunggah sementara ke litterbox.catbox.moe atau uguu.se lalu diproses api.nexadev.my.id. Jangan pilih foto pribadi.</small>
     <div id="wkout"></div>
   </details>
   <details><summary>Cari preset</summary>
@@ -2218,7 +2218,8 @@ body:has(#catur:not([hidden])) #bnav{display:none}
       if ((r.headers.get("content-type") || "").startsWith("image/")) link = URL.createObjectURL(await r.blob());
       else {
         const j = await r.json();
-        link = j.result?.video_url || j.resultUrl || j.data?.url || j.url || (typeof j.result === "string" ? j.result : "");
+        const cari = v => typeof v === "string" ? (v.startsWith("https://") ? v : "") : Object.values(v || {}).map(cari).find(Boolean) || "";
+        link = cari(j.result ?? j.hasil ?? j.data) || cari(j.resultUrl ?? j.url);
       }
       if (!/^(https:|blob:)/.test(link)) throw new Error("hasil tidak ditemukan");
       const a = document.createElement("a");
