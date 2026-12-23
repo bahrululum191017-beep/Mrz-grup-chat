@@ -2194,8 +2194,8 @@ onAuthStateChanged(auth, user => {
       let first = true;
       const q = query(collection(db, "dms", [user.uid, d.id].sort().join("_"), "messages"), orderBy("createdAt", "desc"), limit(1));
       stops.push(onSnapshot(q, s => {
-        if (!first) for (const c of s.docChanges()) if (c.type === "added" && c.doc.data().uid !== user.uid) notify(d.id, d.data().name, c.doc.data());
-        if (!s.metadata.fromCache) first = false;
+        if (!first) for (const c of s.docChanges()) if (c.type === "added" && c.doc.data().uid !== user.uid && Date.now() - (c.doc.data({ serverTimestamps: "estimate" }).createdAt?.toMillis() || 0) < 120000) notify(d.id, d.data().name, c.doc.data());
+        first = false;
       }, () => {}));
     }
   }, () => {}));
