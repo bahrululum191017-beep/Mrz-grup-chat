@@ -290,6 +290,36 @@ header button{border:2px solid #141414;box-shadow:2px 2px 0 #141414;padding:4px 
     <small id="mstat">Pratinjau lagu dari iTunes.</small>
     <div id="mout"></div>
   </details>
+  <details><summary>Spotify Play</summary>
+    <form id="sform"><input id="sq" type="search" placeholder="Judul lagu" required><button>Putar</button></form>
+    <small id="sstat">Memakai pemutar resmi Spotify.</small>
+    <div id="sout"></div>
+  </details>
+  <details><summary>Apple Music</summary>
+    <form id="apform"><input id="apurl" type="url" placeholder="Tempel link music.apple.com" required><button>Putar</button></form>
+    <small id="apstat">Memakai pemutar resmi Apple Music.</small>
+    <div id="apout"></div>
+  </details>
+  <details><summary>Unduh video CapCut</summary>
+    <form id="ccform"><input id="ccurl" type="url" placeholder="Link template CapCut" required><button>Ambil video</button></form>
+    <small id="ccstat">Unduh hanya video yang diizinkan pembuatnya.</small>
+    <div id="ccout"></div>
+  </details>
+  <details><summary>YouTube playlist</summary>
+    <form id="ytform"><input id="yturl" type="url" placeholder="Link playlist YouTube" required><button>Putar</button></form>
+    <small id="ytstat">Memakai pemutar resmi YouTube.</small>
+    <div id="ytout"></div>
+  </details>
+  <details><summary>HD gambar</summary>
+    <form id="hdform"><input id="hdurl" type="url" placeholder="Link gambar (https://...)" required><button>Perjelas</button></form>
+    <small id="hdstat">Link gambar dikirim ke api.nexadev.my.id.</small>
+    <div id="hdout"></div>
+  </details>
+  <details><summary>Wink</summary>
+    <form id="wkform"><input id="wkurl" type="url" placeholder="Link gambar (https://...)" required><button>Proses</button></form>
+    <small id="wkstat">Link gambar dikirim ke api.nexadev.my.id.</small>
+    <div id="wkout"></div>
+  </details>
   <details><summary>Cari preset</summary>
     <form id="pform"><select id="papp" aria-label="Aplikasi"><option>Alight Motion</option><option>CapCut</option></select><input id="pq" placeholder="Gaya, mis. jedag jedug" required><button>Cari</button></form>
     <div id="pout"></div>
@@ -1818,6 +1848,7 @@ body:has(#catur:not([hidden])) #bnav{display:none}
 #tools select{font:inherit;padding:8px;border:3px solid #141414;border-radius:6px}
 #tools pre{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
 #tools audio{width:100%}
+#tools iframe{width:100%;border:0;margin-top:8px}
 #tools output{display:block;font-size:32px;font-weight:900;overflow-wrap:anywhere}
 #gotools::before{content:"\f0ad";background:#c9a7ff}
 [data-theme=dark] #tools{background:#121212;color:#f1f1f1}
@@ -1883,6 +1914,64 @@ body:has(#catur:not([hidden])) #bnav{display:none}
       }
       stat.textContent = list.length ? "Yang diputar hanya cuplikan lagu." : "Lagu tidak ditemukan. Coba kata lain.";
     } catch (err) { stat.textContent = "Gagal: " + err.message + ". Cek koneksi lalu coba lagi."; }
+  };
+  const player = (box, src, h) => {
+    const f = document.createElement("iframe");
+    f.src = src; f.height = h; f.allow = "autoplay; encrypted-media; fullscreen"; f.referrerPolicy = "strict-origin-when-cross-origin";
+    box.replaceChildren(f);
+  };
+  $("sform").onsubmit = async e => {
+    e.preventDefault();
+    const stat = $("sstat");
+    $("sout").textContent = ""; stat.textContent = "Mencari...";
+    try {
+      const r = await fetch("https://api.nexadev.my.id/api/spotifyplay/?q=" + encodeURIComponent($("sq").value.trim()));
+      const d = (await r.json()).data;
+      const id = d?.spotify_url?.match(/track\/([A-Za-z0-9]+)/)?.[1];
+      if (!id) throw new Error("lagu tidak ditemukan");
+      player($("sout"), "https://open.spotify.com/embed/track/" + id, 152);
+      stat.textContent = d.title + " - " + d.artist;
+    } catch (err) { stat.textContent = "Gagal: " + err.message + ". Coba lagi atau ganti judul."; }
+  };
+  $("apform").onsubmit = e => {
+    e.preventDefault();
+    let u;
+    try { u = new URL($("apurl").value.trim()); } catch {}
+    if (u?.hostname !== "music.apple.com") { $("apstat").textContent = "Link harus dari music.apple.com."; return; }
+    u.hostname = "embed.music.apple.com"; u.protocol = "https:";
+    player($("apout"), u.href, 175);
+    $("apstat").textContent = "Memakai pemutar resmi Apple Music.";
+  };
+  const nexa = (id, path, param) => $(id + "form").onsubmit = async e => {
+    e.preventDefault();
+    const out = $(id + "out"), stat = $(id + "stat");
+    out.textContent = ""; stat.textContent = "Memproses, tunggu sebentar...";
+    try {
+      const r = await fetch("https://api.nexadev.my.id" + path + "?" + param + "=" + encodeURIComponent($(id + "url").value.trim()));
+      if (!r.ok) throw new Error("status " + r.status);
+      let link;
+      if ((r.headers.get("content-type") || "").startsWith("image/")) link = URL.createObjectURL(await r.blob());
+      else {
+        const j = await r.json();
+        link = j.result?.video_url || j.resultUrl || j.data?.url || j.url || (typeof j.result === "string" ? j.result : "");
+      }
+      if (!/^(https:|blob:)/.test(link)) throw new Error("hasil tidak ditemukan");
+      const a = document.createElement("a");
+      a.href = link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Buka hasil";
+      out.append(a);
+      stat.textContent = "Selesai.";
+    } catch (err) { stat.textContent = "Gagal: " + err.message + ". Cek link lalu coba lagi."; }
+  };
+  nexa("cc", "/api/capcut/", "url");
+  nexa("hd", "/tools/hd/", "image");
+  nexa("wk", "/api/wink/", "url");
+  $("ytform").onsubmit = e => {
+    e.preventDefault();
+    let id;
+    try { const u = new URL($("yturl").value.trim()); if (/(^|\.)youtube\.com$/.test(u.hostname)) id = u.searchParams.get("list"); } catch {}
+    if (!id) { $("ytstat").textContent = "Link harus link playlist YouTube (ada list=)."; return; }
+    player($("ytout"), "https://www.youtube.com/embed/videoseries?list=" + encodeURIComponent(id), 220);
+    $("ytstat").textContent = "Memakai pemutar resmi YouTube.";
   };
   $("kform").onsubmit = e => {
     e.preventDefault();
